@@ -17,6 +17,14 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
 .hz-go{display:flex;align-items:center;justify-content:space-between;gap:12px 24px}.hz .hz-go .btn.primary{background:var(--rose);color:#000;border-color:var(--rose)}
 .hz-due{margin:16px 0 0}
 @media (max-width:760px){.hz-go{flex-direction:column;align-items:stretch}.hz-go .btn{justify-content:space-between}}
+.bil-sub{font-size:16px;line-height:1.4}.bil-nav{gap:8px;flex-wrap:nowrap}.bil-nav .btn{min-width:48px;font-size:18px}
+.bil-top{margin-top:8px}.bil-top h2{font-size:28px;line-height:1.15}
+.bil-k{width:28px;height:28px;display:grid;place-items:center;background:var(--rose);color:#0b0b0b;font-weight:700;align-self:start;margin-top:2px}.fin-x.bil-x{padding:12px 4px}.bil-x .muted{font-size:15px;line-height:1.4}
+.bil-t td{white-space:nowrap}@media (max-width:760px){.bil-p .tabs{display:grid;grid-template-columns:1fr 1fr;width:100%}.bil-p .tabs button{min-height:44px}}.bil-p>div:last-child{min-width:0}
+.bil-t{width:100%;border-collapse:collapse;font-size:16px}.bil-t th,.bil-t td{text-align:right;padding:11px 0 11px 10px;border-bottom:1px solid var(--soft);font-variant-numeric:tabular-nums;vertical-align:baseline}.bil-t th[scope=row]{text-align:left;font-weight:500;padding-left:0;line-height:1.3}.bil-t thead th{font-size:14px;font-weight:600;color:var(--muted)}.bil-t td:last-child{white-space:nowrap;font-weight:600;font-size:14px;color:var(--muted)}.bil-t td.bil-up{color:var(--good)}.bil-t td.bil-down{color:var(--bad)}
+.pb{display:flex;gap:6px;align-items:flex-end;margin:16px 0 8px;border:0}.pb>div{flex:1 1 0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:4px}.pb>div:first-child span{justify-self:start}.pb>div:last-child span{justify-self:end;direction:rtl}.pb>div span{width:0;overflow:visible;display:flex;justify-content:center}.pb>div:first-child span,.pb>div:last-child span{justify-content:flex-start}.pb b{font-size:15px;font-variant-numeric:tabular-nums}.pb i{width:100%;max-width:56px;background:var(--ink);opacity:.32}.pb i.now{background:var(--rose);opacity:1}.pb span{font-size:12px;color:var(--muted);height:16px;white-space:nowrap}
+.sync-form textarea{padding:10px 12px;border:var(--bw) solid var(--line);border-radius:2px;background:var(--surface);color:var(--ink);font:500 16px/1.4 var(--f-mono);min-width:0;resize:vertical}
+.weak-n.bil-L{color:var(--ink)}
 .weak-n{font-family:var(--f-display);font-size:52px;line-height:1;min-width:56px;text-align:center;font-variant-numeric:tabular-nums;color:var(--rose)}
 .fin-score p strong{display:block;font-family:var(--f-display);font-weight:400;font-size:24px;line-height:1.1}
 .foot a{color:inherit}
@@ -1302,6 +1310,7 @@ function render(){
   if (state.view === "home") renderHome();
   else if (state.view === "sync") renderSync();
   else if (state.view === "faibles") renderFaibles();
+  else if (state.view === "bilan") renderBilan();
   else if (state.view === "opening") renderOpening();
   else if (state.view === "progress") renderProgress();
   else if (state.view === "game") renderGame();
@@ -1344,6 +1353,8 @@ function renderHome(){
       ${todayBtn ? `<button class="btn primary go" id="go-today">${todayBtn}</button>` : ""}
     </div>
   </section>
+
+  ${bilanCard()}
 
   ${weakCard()}
 
@@ -1404,7 +1415,7 @@ function renderHome(){
     if (due.length) startSession(due.slice(0, 8)); else if (fd.length) finSeries(fd.slice(0, 8).map(x => x.id));
     else openStudy(fresh[0], "lesson");
   };
-  document.getElementById("go-play").onclick = openPlay; document.getElementById("go-fin").onclick = openFinales; { const w = document.getElementById("go-weak"); if (w) w.onclick = openFaibles; } document.getElementById("go-sync").onclick = () => { state.view = "sync"; render(); window.scrollTo(0,0); };
+  document.getElementById("go-play").onclick = openPlay; document.getElementById("go-fin").onclick = openFinales; { const l = document.getElementById("go-bilan"); if (l) l.onclick = () => openBilan(); const w = document.getElementById("go-weak"); if (w) w.onclick = openFaibles; } document.getElementById("go-sync").onclick = () => { state.view = "sync"; render(); window.scrollTo(0,0); };
   const gp = document.getElementById("go-progress"); if (gp) gp.onclick = () => { state.view = "progress"; render(); window.scrollTo(0,0); };
   app.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { state.view="opening"; state.openingId=b.dataset.open; render(); window.scrollTo(0,0); });
   app.querySelectorAll("[data-tree]").forEach(b => b.onclick = () => openTree(b.dataset.tree));
@@ -2229,6 +2240,7 @@ function renderGame(){
   </div>`;
   document.getElementById("back").onclick = () => {
     if (local) { board.chess = new Chess(); g.mv.forEach(m => board.chess.move(m)); const lm = board.chess.history({verbose:true}).pop(); board.last = lm ? {from:lm.from, to:lm.to} : null; state.view = "play"; }
+    else if (state.finBack && state.finBack.bilan) { const id = state.finBack.bilan; state.finBack = null; return openBilan(id); }
     else if (state.finBack && state.finBack.faibles) { state.finBack = null; state.view = "faibles"; }
     else if (state.finBack) { const f = state.finBack.fin; state.finBack = null; state.fin = f; state.view = "fin"; f.keep = false; }
     else state.view = "progress";
@@ -2290,7 +2302,7 @@ function parsePGN(text, user){
     if (tag("TimeControl") !== "600") return;
     const white = tag("White"), black = tag("Black");
     const c = white.toLowerCase() === u ? "w" : black.toLowerCase() === u ? "b" : null; if (!c) return;
-    const id = (tag("Link").match(/\/([\w-]+)\/?\s*$/) || [])[1] || "pgn-" + (tag("Date") + "-" + (c === "w" ? black : white)).replace(/[^\w-]/g, "") + "-" + chunk.length;
+    const id = (tag("Link").match(/\/live\/([\w-]+)/) || tag("Link").match(/\/([\w-]+)\/?\s*$/) || [])[1] || "pgn-" + (tag("Date") + "-" + (c === "w" ? black : white)).replace(/[^\w-]/g, "") + "-" + chunk.length;
     const d = (tag("EndDate") || tag("UTCDate") || tag("Date")).replace(/\./g, "-"), tm = tag("EndTime") || tag("UTCTime") || "00:00:00";
     const t = Math.round(Date.parse(d + "T" + tm.slice(0, 8) + "Z") / 1000); if (!t) return;
     const res = tag("Result"), term = tag("Termination").toLowerCase();
@@ -2301,7 +2313,7 @@ function parsePGN(text, user){
     else if (term.includes("stalemate")) why = "stalemate"; else if (term.includes("repetition")) why = "repetition";
     else if (term.includes("agreement")) why = "agreed"; else if (term.includes("insufficient")) why = "insufficient"; else if (term.includes("50")) why = "50move";
     const body = chunk.replace(/^\[.*\]$/gm, "").replace(/\{[^}]*\}/g, " ").replace(/\$\d+/g, " ").replace(/\d+\.(\.\.)?/g, " ")
-      .replace(/(1-0|0-1|1\/2-1\/2|\*)\s*$/, "").trim().split(/\s+/).filter(Boolean).join(" ");
+      .replace(/(^|\s)(1-0|0-1|1\/2-1\/2|\*)(\s[\s\S]*)?$/, "").replace(/[!?]+/g, "").trim().split(/\s+/).filter(Boolean).join(" ");
     const eco = (tag("ECOUrl").match(/openings\/(.+)$/) || [])[1] || "";
     out.push([id, t, c, r, why, +(c === "w" ? tag("WhiteElo") : tag("BlackElo")), +(c === "w" ? tag("BlackElo") : tag("WhiteElo")), "",
       eco.replace(/-/g, " ").split(" ").slice(0, 6).join(" "), body, null, [...chunk.matchAll(/\[%clk (\d+):(\d+):([\d.]+)\]/g)].map(m => Math.round(+m[1]*3600 + +m[2]*60 + +m[3]).toString(36)).join(".")]);
@@ -2923,7 +2935,7 @@ const FIN = [
    ==================================================================== */
 const FINX = {}; FIN.forEach(x => { FINX[x.id] = x; x.key = "fin-" + x.id; x.c = x.fen.split(" ")[1]; x.fen += " - - 0 1"; });
 const FIN_TYPE = {mat1:"Mat en 1", mat2:"Mat en 2", coup:"Trouve le coup", jeu:"À jouer", nul:"À défendre", gain:"À gagner", suite:"Trouve le coup", dyn:"Ta partie"};
-const finExit = () => state.fin && state.fin.from === "faibles" ? openFaibles() : openFinales();
+const finExit = () => state.fin && state.fin.from === "bilan" ? openBilan(state.fin.gid) : state.fin && state.fin.from === "faibles" ? openFaibles() : openFinales();
 const finOf = g => FIN.filter(x => x.g === g);
 const finDue = () => FIN.filter(x => status(x.key).key === "due").sort((a,b) => rec(a.key).d - rec(b.key).d);
 const finOk = xs => xs.filter(x => rec(x.key) && rec(x.key).e === 0).length;
@@ -3200,12 +3212,12 @@ const CATS = {
   roi:{t:"Roi en danger", one:"mat permis", x:"Protège ton roi", tip:"Quand ses pièces approchent de ton roi, cherche d'abord son prochain échec."},
   pat:{t:"Pats", one:"pat donné", x:"Évite le pat", tip:"S'il n'a plus que son roi, vérifie qu'il lui reste une case, ou donne échec."},
   plan:{t:"Tactiques manquées", one:"tactique manquée", x:"Trouve le meilleur coup", tip:"Cherche les fourchettes et les clouages : un coup qui menace deux choses à la fois."}};
-const AN = { all:{}, run:false, tot:0, done:0, msg:"" }, AN_KEY = "carnet-analyses", AN_V = 1, AN_MAX = 120;
+const AN = { all:{}, run:false, tot:0, done:0, msg:"" }, AN_KEY = "carnet-analyses", AN_V = 2, AN_MAX = 120;
 try { AN.all = JSON.parse(AP.get(AN_KEY) || "{}"); } catch(e){}
 const winP = v => 1 / (1 + Math.exp(-0.004 * v));
 const PVAL = {p:1, n:3, b:3, r:5, q:9, k:0}, PART = {p:"un pion", n:"un cavalier", b:"un fou", r:"une tour", q:"la dame"}, MINE = {p:"ton pion", n:"ton cavalier", b:"ton fou", r:"ta tour", q:"ta dame", k:"ton roi"};
 const uciMove = (ch, u) => u && ch.move({from:u.slice(0,2), to:u.slice(2,4), promotion:u[4] || "q"});
-const isDone = g => AN.all[g.id] && AN.all[g.id].v === AN_V && AN.all[g.id].n === g.mv.length;
+const isDone = g => AN.all[g.id] && AN.all[g.id].v >= 1 && AN.all[g.id].n === g.mv.length;
 
 async function analyseGame(g){
   const ch = new Chess(), fens = [ch.fen()], over = [];
@@ -3235,13 +3247,13 @@ async function analyseGame(g){
     const ck = g.ck, sec = ck && ck.length > i ? Math.max(0, Math.round((i > 1 ? ck[i-2] : 600) - ck[i])) : null;
     out.push([i, cat, A.best, av, bv, B.best || "", sec]);
   }
-  return {v:AN_V, n:g.mv.length, t:g.t, m:out, w: top >= 400 ? 1 : 0};
+  return {v:AN_V, n:g.mv.length, t:g.t, m:out, w: top >= 400 ? 1 : 0, e:E.map(x => String(Math.min(99, Math.round(100 * winP(x.v)))).padStart(2, "0")).join("")};
 }
 const saveAn = () => AP.put(AN_KEY, JSON.stringify(AN.all));
 async function syncAn(push){ // les analyses déjà faites sur l'autre appareil ne sont pas refaites
   if (!AP.sync.on()) return;
   try { const r = await AP.sync.pull("carnet-analyses.json") || {}; let mine = false;
-    for (const id of new Set([...Object.keys(r), ...Object.keys(AN.all)])) if (!AN.all[id]) AN.all[id] = r[id]; else if (!r[id]) mine = true;
+    for (const id of new Set([...Object.keys(r), ...Object.keys(AN.all)])) if (!AN.all[id] || (r[id] && r[id].v > AN.all[id].v)) AN.all[id] = r[id]; else if (!r[id] || AN.all[id].v > r[id].v) mine = true;
     saveAn(); if (push && mine) await AP.sync.push("carnet-analyses.json", AN.all); } catch(e){}
 }
 const anShow = () => { document.querySelectorAll(".an-state").forEach(e => e.textContent = anText()); };
@@ -3251,13 +3263,13 @@ async function runAnalysis(){ try { await runAnalysis1(); } catch(e){ console.er
 async function runAnalysis1(){
   if (AN.run || AN.pause || SF.dead || store.status !== "ready" || !store.games.length) return;
   AN.run = true; AN.stop = false; await syncAn(false); buildDyn();
-  const list = store.games.slice(-AN_MAX), todo = list.filter(g => !isDone(g) && g.mv.length > 7).reverse(); // les plus récentes d'abord
+  const list = store.games.slice(-AN_MAX), new1 = list.filter(g => !isDone(g) && g.mv.length > 7).reverse(), todo = new1.concat(list.filter(g => isDone(g) && !isFull(g)).reverse()); // nouvelles d'abord, puis les anciennes analyses à compléter
   AN.tot = todo.length; AN.done = 0; let n = 0;
   for (const g of todo) { anShow(); const r = await analyseGame(g); if (!r) break; AN.all[g.id] = r; AN.done++; n++; saveAn();
     if (n === 1 || n % 5 === 0) { buildDyn(); redrawWeak(); } if (n % 20 === 0) await syncAn(true); }
   AN.run = false; buildDyn(); if (n) await syncAn(true); redrawWeak(); anShow();
 }
-function redrawWeak(){ if (state.view === "faibles" || state.view === "home") { const y = scrollY; render(); window.scrollTo(0, y); } }
+function redrawWeak(){ if (["faibles", "home", "bilan"].includes(state.view) && !(document.activeElement && document.activeElement.id === "pgn-text")) { const y = scrollY; render(); window.scrollTo(0, y); } }
 
 /* Exercices tirés des erreurs */
 // Positions tirées au sort : [position, but (w gagner, d nulle), étapes "bons coups|coups possibles|réponse"]
@@ -3402,7 +3414,7 @@ function finPlayOn(){ // jouer la suite d'une position tirée au sort
 let DYN = [];
 function buildDyn(){
   const all = []; const byId = {}; store.games.forEach(g => byId[g.id] = g);
-  Object.keys(AN.all).forEach(id => { const g = byId[id], a = AN.all[id]; if (!g || a.v !== AN_V) return;
+  Object.keys(AN.all).forEach(id => { const g = byId[id], a = AN.all[id]; if (!g || !a.v) return;
     a.m.forEach(m => { if (m[3] >= -250) all.push([g, m]); }); });
   all.sort((p, q) => q[0].t - p[0].t || p[1][0] - q[1][0]);
   const count = {}; DYN = [];
@@ -3476,6 +3488,171 @@ function renderFaibles(){
   const wg = document.getElementById("weak-go"); if (wg) wg.onclick = () => go(due.length ? due.slice(0, 8).map(x => x.id) : finSort(dynOf(top.c)).slice(0, 8));
   app.querySelectorAll("[data-cat]").forEach(b => b.onclick = () => go(finSort(dynOf(b.dataset.cat)).slice(0, 8)));
   app.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { openGame(b.dataset.g); state.finBack = {faibles:1}; gameGo(+b.dataset.ply + 1, true); });
+}
+
+/* ====================================================================
+   DERNIÈRE PARTIE : bilan comparé aux habitudes, puis progrès par 10 parties
+   ==================================================================== */
+const bilanUI = {id:null, metric:"err", msg:""};
+const evs = a => a && a.e ? a.e.match(/../g).map(Number) : null; // chances de gain en %, avant chaque coup puis à la fin
+const movePrec = (b, a) => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * Math.max(0, b - a)) - 3.1669));
+// Les mesures d'une partie, toutes de mon point de vue
+function gameStats(g){
+  const a = AN.all[g.id], E = evs(a), mine = i => (i % 2 === 0 ? "w" : "b") === g.c, off = g.c === "w" ? 0 : 1, cnt = c => a.m.filter(m => m[1] === c).length;
+  const s = {err:a.m.length, piece:cnt("piece"), mat:cnt("mat"), prec:null, gift:0, took:0, missed:[], q:null, home:null, castle:null, sec:null};
+  if (E) { let p = 0, n = 0;
+    for (let i = 0; i + 1 < E.length; i++) { if (mine(i)) { p += movePrec(E[i], E[i+1]); n++; }
+      else if (E[i+1] - E[i] >= 20 && i + 2 < E.length) { s.gift++; if (E[i+1] - E[i+2] < 10) s.took++; else s.missed.push(i + 1); } }
+    s.prec = n ? Math.round(p / n) : null; }
+  if (g.mv.length >= 24) { // après 12 coups chacun
+    const ch = new Chess(); let q = 0; for (let i = 0; i < 24; i++) { const m = ch.move(g.mv[i]); if (m && mine(i) && m.piece === "q") q++; }
+    const r = g.c === "w" ? 1 : 8; s.q = q; s.home = [["b","n"],["g","n"],["c","b"],["f","b"]].filter(([f, t]) => { const x = ch.get(f + r); return x && x.color === g.c && x.type === t; }).length; }
+  const k = g.mv.findIndex((m, i) => mine(i) && m.startsWith("O-O")); s.castle = k < 0 ? null : (k >> 1) + 1;
+  if (g.ck && g.ck.length > 10) { let t = 0, n = 0; for (let i = off; i < g.ck.length; i += 2) { t += Math.max(0, (i > 1 ? g.ck[i-2] : 600) - g.ck[i]); n++; } s.sec = n ? t / n : null; }
+  return s;
+}
+const statMemo = new Map();
+const statsOf = g => { const a = AN.all[g.id], k = g.id + ":" + a.v + ":" + (g.ck ? 1 : 0); if (!statMemo.has(k)) statMemo.set(k, gameStats(g)); return statMemo.get(k); };
+const mean = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : null;
+const dec = (v, n) => v.toLocaleString("fr-FR", {minimumFractionDigits:n, maximumFractionDigits:n});
+const played = () => store.games.filter(g => g.mv.length > 7).sort((a,b) => a.t - b.t);
+const lastGame = () => played().pop();
+const openBilan = id => { bilanUI.id = id || null; state.view = "bilan"; state.fin = null; render(); window.scrollTo(0,0); };
+
+function compareRows(g){
+  const s = statsOf(g), before = analysed().filter(x => x.t < g.t).sort((a,b) => a.t - b.t).slice(-40).map(statsOf), n = before.length, rows = [];
+  const add = (label, key, o) => { const v = s[key], h = mean(before.map(b => b[key]).filter(x => x !== null)), many = before.filter(b => b[key] !== null).length; if (v === null) return;
+    const d = h === null || many < 8 ? null : (o.up ? v - h : h - v), k = d === null ? "" : d >= o.gap ? "up" : d <= -o.gap ? "down" : "same";
+    rows.push({label, v:o.f ? o.f(v) : v, h:h === null || many < 8 ? "–" : o.h ? o.h(h) : dec(h, 1), k}); };
+  add("Grosses erreurs", "err", {gap:.6}); add("Pièces données", "piece", {gap:.4});
+  add("Précision", "prec", {up:1, gap:4, f:v => v + " %", h:v => Math.round(v) + " %"});
+  if (s.mat) add("Mats ratés", "mat", {gap:.4});
+  add("Coups de dame avant le 13e coup", "q", {gap:1.5}); add("Pièces pas sorties au 12e coup", "home", {gap:.7});
+  if (s.sec !== null) { const h = mean(before.map(b => b.sec).filter(x => x !== null)); rows.push({label:"Temps par coup", v:Math.round(s.sec) + " s", h:h ? Math.round(h) + " s" : "–", k:""}); }
+  return {rows, n, s};
+}
+// Ce qui a fait basculer la partie
+function turning(g){
+  const a = AN.all[g.id]; return a.m.map(m => ({m, d:winP(m[3]) - winP(m[4])})).sort((x,y) => y.d - x.d).slice(0, 3).map(x => x.m).sort((x,y) => x[0] - y[0]);
+}
+function headline(g, s){
+  const a = AN.all[g.id], big = a.m.map(m => ({m, d:winP(m[3]) - winP(m[4])})).sort((x,y) => y.d - x.d)[0];
+  const at = m => " au coup " + ((m[0] >> 1) + 1), one = {piece:"une pièce donnée", mat:"un mat raté", prise:"une prise oubliée", roi:"un mat permis", pat:"un pat", plan:"une tactique manquée"};
+  if (!big) return g.r === "W" ? "Partie propre : aucune grosse erreur, et tu gagnes." : "Aucune grosse erreur de ta part. " + (g.why === "timeout" ? "Tu perds au temps." : g.r === "D" ? "La nulle est méritée." : "L'adversaire a joué mieux petit à petit.");
+  const c = one[big.m[1]];
+  return g.r === "W" ? "Tu gagnes malgré " + c + at(big.m) + "." : g.r === "D" ? "Le tournant : " + c + at(big.m) + "." : "La partie bascule sur " + c + at(big.m) + ".";
+}
+function advice(g, s){
+  const a = AN.all[g.id], big = a.m.map(m => ({m, d:winP(m[3]) - winP(m[4])})).sort((x,y) => y.d - x.d)[0];
+  if (big) return CATS[big.m[1]].tip;
+  if (s.missed.length) return "Après chaque coup adverse, demande-toi ce qu'il vient de laisser sans défense.";
+  if (s.home >= 2) return "Sors tes cavaliers et tes fous avant d'aller chercher des pions.";
+  if (s.q >= 5) return "Laisse la dame tranquille au début : chaque coup de dame est une pièce qui ne sort pas.";
+  return "Continue comme ça : échecs, prises, menaces, avant chaque coup.";
+}
+const bilanEx = (g, m) => { const id = "x-" + g.id.slice(0, 13) + "-" + m[0]; return FINX[id] || (FINX[id] = dynEx(id, "fin-" + id, g, m)); };
+
+function winChart(el, g, marks){
+  const E = evs(AN.all[g.id]); if (!E) { el.innerHTML = ""; return; }
+  const W = Math.max(280, el.clientWidth || 600), H = W < 500 ? 170 : 210, L = 34, R = 10, T = 14, B = 24, n = E.length - 1;
+  const x = i => L + i * (W - L - R) / n, y = v => T + (100 - v) * (H - T - B) / 100;
+  const line = E.map((v, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1)).join(" ");
+  const txt = (X, Y, s, a) => `<text x="${X}" y="${Y}" text-anchor="${a}" font-size="12" fill="var(--muted)">${s}</text>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Tes chances de gain pendant la partie">
+    <path d="${line} L${x(n)} ${y(50)} L${L} ${y(50)} Z" fill="var(--surface-2)"/>
+    ${[100, 50, 0].map(v => `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--soft)"/>` + txt(L - 6, y(v) + 4, v, "end")).join("")}
+    ${txt(L, H - 6, "Coup 1", "start")}${txt(W - R, H - 6, "Coup " + Math.ceil(g.mv.length / 2), "end")}
+    <path d="${line}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>
+    ${marks.map((m, k) => `<g><rect x="${x(m[0]+1)-10}" y="${Math.max(2, Math.min(H-B-20, y(E[m[0]+1])-10))}" width="20" height="20" fill="var(--rose)" stroke="var(--surface)" stroke-width="2"/><text x="${x(m[0]+1)}" y="${Math.max(2, Math.min(H-B-20, y(E[m[0]+1])-10))+14.5}" text-anchor="middle" font-size="13" font-weight="700" fill="#0b0b0b">${k+1}</text></g>`).join("")}
+    <line class="wc-x" x1="0" x2="0" y1="${T}" y2="${H-B}" stroke="var(--ink)" visibility="hidden"/></svg>`;
+  const svg = el.firstElementChild, bar = svg.querySelector(".wc-x"), out = document.getElementById("wc-out"), base = out.textContent;
+  const at = e => { const r = svg.getBoundingClientRect(); return Math.max(0, Math.min(n, Math.round(((e.clientX - r.left) * W / r.width - L) * n / (W - L - R)))); };
+  svg.onpointermove = e => { const i = at(e); bar.setAttribute("x1", x(i)); bar.setAttribute("x2", x(i)); bar.setAttribute("visibility", "visible"); out.textContent = (i ? plyLabel(i - 1) + fr(g.mv[i-1]) : "Départ") + " : " + E[i] + " % de chances de gain"; };
+  svg.onpointerleave = () => { bar.setAttribute("visibility", "hidden"); out.textContent = base; };
+  svg.onclick = e => bilanSee(g, at(e));
+}
+const bilanSee = (g, ply) => { openGame(g.id); state.finBack = {bilan:g.id}; gameGo(ply, true); };
+
+/* Progrès : une barre par groupe de 10 parties */
+const METRICS = {
+  err:{t:"Grosses erreurs", u:"Nombre moyen par partie.", d:1, f:s => s.err, gap:.4}, piece:{t:"Pièces données", u:"Nombre moyen par partie.", d:1, f:s => s.piece, gap:.25},
+  prec:{t:"Précision", u:"Moyenne, en %.", d:0, f:s => s.prec, up:1, gap:2.5, p:" %"}, took:{t:"Cadeaux pris", u:"Part des grosses erreurs adverses que tu punis, en %.", d:0, up:1, gap:8, p:" %", pool:l => { const n = l.reduce((a, s) => a + s.gift, 0); return n ? 100 * l.reduce((a, s) => a + s.took, 0) / n : null; }}};
+const metricOf = (M, list) => M.pool ? M.pool(list) : mean(list.map(M.f).filter(v => v !== null));
+function progressBlocks(){
+  const G = analysed().sort((a,b) => a.t - b.t).slice(-80), out = []; for (let e = G.length; e >= 10; e -= 10) out.unshift(G.slice(e - 10, e)); return out;
+}
+function progressText(M){
+  const G = analysed().sort((a,b) => a.t - b.t); if (G.length < 40) return "Il faut 40 parties analysées pour juger d'une tendance.";
+  const a = metricOf(M, G.slice(-20).map(statsOf)), b = metricOf(M, G.slice(-40, -20).map(statsOf)); if (a === null || b === null) return "";
+  const d = M.up ? a - b : b - a, say = v => dec(v, M.d) + (M.p || "");
+  return (d >= M.gap ? "En progrès" : d <= -M.gap ? "En recul" : "Stable") + " : " + say(a) + " sur tes 20 dernières parties, " + say(b) + " sur les 20 d'avant.";
+}
+function progressChart(){
+  const M = METRICS[bilanUI.metric], bl = progressBlocks(), v = bl.map(l => metricOf(M, l.map(statsOf))), top = M.p ? 100 : Math.max(1, ...v.filter(x => x !== null));
+  if (bl.length < 2) return `<p class="muted">Encore quelques parties à analyser avant de voir une évolution.</p>`;
+  return `<div class="pb" role="img" aria-label="${M.t}, par groupe de 10 parties : ${v.map(x => x === null ? "–" : dec(x, M.d)).join(", ")}">${bl.map((l, i) => `<div title="Du ${fmtDate(l[0].t)} au ${fmtDate(l[9].t)}"><b>${v[i] === null ? "–" : dec(v[i], M.d)}</b><i style="height:${v[i] === null ? 0 : Math.max(2, Math.round(110 * v[i] / top))}px" class="${i === bl.length - 1 ? "now" : ""}"></i><span>${i === 0 || i === bl.length - 1 || (bl.length > 5 && i === bl.length >> 1) ? fmtDate(l[0].t) : ""}</span></div>`).join("")}</div>`;
+}
+const isFull = g => isDone(g) && AN.all[g.id].v >= 2;
+function bilanCard(){
+  if (store.status !== "ready" || !store.games.length) return "";
+  const g = lastGame(); if (!g) return ""; const ok = isDone(g);
+  return `<button class="chap play-card" id="go-bilan"><span class="weak-n bil-${g.r}">${g.r === "W" ? "1" : g.r === "L" ? "0" : "½"}</span>
+    <span class="chap-body"><span class="eyebrow">Ma dernière partie · ${fmtDate(g.t)}</span><h3>${ok ? esc(headline(g, statsOf(g))) : "Analyse en cours"}</h3><span class="muted" style="font-size:13px">${g.me} contre ${g.op}</span></span><span class="arrow" aria-hidden="true">→</span></button>`;
+}
+function renderBilan(){
+  const all = played(), g = all.find(x => x.id === bilanUI.id) || all[all.length - 1];
+  const paste = `<section class="section"><div class="sec-head"><h2>Partie absente ?</h2></div><p>chess.com met parfois plusieurs heures à donner une partie. Tu peux la coller ici : sur chess.com, « Partager », puis « PGN ».</p>
+    <form id="pgn-form" class="sync-form"><label class="eyebrow" for="pgn-text">PGN de la partie</label><textarea id="pgn-text" rows="4" spellcheck="false" required></textarea><button class="btn primary go" type="submit">Analyser</button></form><p id="pgn-msg" role="status">${esc(bilanUI.msg)}</p></section>`;
+  const top = `<div class="backbar"><button class="btn small primary" id="back">Accueil</button>${g ? `<span class="row bil-nav"><button class="btn small" id="b-prev" ${all.indexOf(g) > 0 ? "" : "disabled"} aria-label="Partie précédente">←</button><button class="btn small" id="b-next" ${all.indexOf(g) < all.length - 1 ? "" : "disabled"} aria-label="Partie suivante">→</button></span>` : ""}</div>`;
+  if (!g) { app.innerHTML = top + `<header class="brand"><h1>Dernière partie</h1></header><p>${store.status === "ready" ? "Aucune partie pour l'instant." : "Chargement de tes parties…"}</p>` + paste; wireBilan(null, all); return; }
+  const isLast = g === all[all.length - 1], ok = isDone(g);
+  const head = `<header class="brand"><span class="eyebrow">${isLast ? "Ma dernière partie" : "Partie n° " + (all.indexOf(g) + 1)} · ${fmtDate(g.t)}</span><h1>${g.r === "W" ? "Victoire" : g.r === "L" ? "Défaite" : "Nulle"}</h1></header>
+    <p class="bil-sub">${g.c === "w" ? "Blancs" : "Noirs"}, ${g.me} contre ${g.op} · ${WHY[g.why] || g.why} · ${Math.ceil(g.mv.length / 2)} coups${g.eco ? " · " + esc(g.eco) : ""}</p>`;
+  let body;
+  if (!ok) body = `<div class="note"><p>${SF.dead ? "Le moteur d'analyse ne démarre pas sur cet appareil." : bilanUI.busy === g.id ? "Stockfish analyse cette partie. Quelques secondes…" : "Cette partie n'est pas encore analysée."}</p>${SF.dead || bilanUI.busy === g.id ? "" : `<button class="btn small primary" id="b-run">Analyser</button>`}</div>`;
+  else { const {rows, n, s} = compareRows(g), T = turning(g), a = AN.all[g.id], dev = analysis.get(g.id) || analyzeGame(g, 44), nb = a.m.filter(m => m[3] >= -250).length;
+    const book = dev.dev.who === "me" ? `Tu quittes ton carnet au coup ${plyLabel(dev.dev.ply)} : il jouait ${dev.dev.exp.map(fr).join(" ou ")}.` : dev.dev.who === "opp" ? `L'adversaire sort du carnet au coup ${plyLabel(dev.dev.ply)}, pas toi.` : "Tu as suivi ton carnet jusqu'au bout de la ligne.";
+    body = `<section class="hz bil-top"><h2>${esc(headline(g, s))}</h2><p><b>Pour la prochaine :</b> ${esc(advice(g, s))}</p>${nb ? `<div class="hz-go"><button class="btn primary go" id="b-replay">Rejouer ${nb > 1 ? "mes " + nb + " erreurs" : "mon erreur"}</button></div>` : ""}</section>
+    ${evs(a) ? `<section class="section"><div class="sec-head"><h2>Le film</h2></div><div id="wc" class="chart-box"></div><p class="muted" id="wc-out">Tes chances de gain, en %. Touche la courbe pour voir la position.</p></section>` : ""}
+    ${T.length ? `<section class="section"><div class="sec-head"><h2>${T.length > 1 ? "Les moments clés" : "Le moment clé"}</h2></div><div class="fin-list">${T.map((m, k) => { const x = bilanEx(g, m); return `<button class="fin-x bil-x" data-ply="${m[0]}"><span class="bil-k">${k+1}</span><span class="fin-n"><b>${plyLabel(m[0])}${fr(g.mv[m[0]])} · ${CATS[m[1]].one}</b><span class="muted">${esc(x.why)}${m[1] === "prise" ? "" : " Il fallait " + fr(x.best) + "."}</span></span><span class="arrow" aria-hidden="true">→</span></button>`; }).join("")}</div></section>` : ""}
+    <section class="section"><div class="sec-head"><h2>Par rapport à d'habitude</h2></div>
+      <table class="bil-t"><thead><tr><th scope="col"></th><th scope="col">Ici</th><th scope="col">D'habitude</th><th scope="col"></th></tr></thead><tbody>${rows.map(r => `<tr><th scope="row">${r.label}</th><td><b>${r.v}</b></td><td>${r.h}</td><td class="bil-${r.k}">${r.k === "up" ? "↑ Mieux" : r.k === "down" ? "↓ Moins bien" : r.k === "same" ? "= Pareil" : ""}</td></tr>`).join("")}</tbody></table>
+      <p class="muted">${n >= 8 ? "Moyenne de tes " + n + " parties d'avant." : "Il faut 8 parties analysées avant celle-ci pour comparer."}</p></section>
+    <section class="section"><div class="rules">
+      ${s.gift ? `<div class="rule"><b>Cadeaux pris : ${s.took} sur ${s.gift}</b><span class="muted">${s.missed.length ? "L'adversaire s'est trompé et tu ne l'as pas puni au coup " + s.missed.slice(0, 3).map(i => (i >> 1) + 1).join(", ") + "." : "Tu as puni toutes ses grosses erreurs."}</span></div>` : ""}
+      <div class="rule"><b>Ouverture</b><span class="muted">${book}</span></div>
+      <div class="rule"><b>Roque</b><span class="muted">${s.castle ? "Au " + (s.castle === 1 ? "1er" : s.castle + "e") + " coup." : "Tu n'as pas roqué."}</span></div></div></section>`; }
+  const M = METRICS[bilanUI.metric];
+  const prog = `<section class="fin-g bil-p"><div class="fin-h"><div><h2>Mes progrès</h2><p>${progressText(M)}</p></div></div><div>
+    <div class="tabs" role="group" aria-label="Mesure">${Object.keys(METRICS).map(k => `<button data-metric="${k}" aria-pressed="${k === bilanUI.metric}">${METRICS[k].t}</button>`).join("")}</div>
+    ${progressChart()}<p class="muted">${M.u} Une barre pour 10 parties, la plus récente à droite.</p></div></section>`;
+  app.innerHTML = top + head + body + prog + paste + `<p class="foot">Calculs faits sur ton appareil avec Stockfish. La précision est une estimation, elle peut différer de celle de chess.com.</p>`;
+  wireBilan(g, all);
+}
+function wireBilan(g, all){
+  const on = (id, f) => { const b = document.getElementById(id); if (b) b.onclick = f; };
+  on("back", goHome); const go = d => openBilan(all[all.indexOf(g) + d].id); on("b-prev", () => go(-1)); on("b-next", () => go(1)); on("b-run", () => bilanRun(g));
+  if (g && isDone(g)) { const el = document.getElementById("wc"); if (el) winChart(el, g, turning(g));
+    on("b-replay", () => { const ids = AN.all[g.id].m.filter(m => m[3] >= -250).slice(0, 8).map(m => bilanEx(g, m).id); finSeries(ids); state.fin.from = "bilan"; state.fin.gid = g.id; });
+    app.querySelectorAll(".bil-x").forEach(b => b.onclick = () => bilanSee(g, +b.dataset.ply + 1)); }
+  app.querySelectorAll("[data-metric]").forEach(b => b.onclick = () => { bilanUI.metric = b.dataset.metric; const y = scrollY; render(); window.scrollTo(0, y); });
+  const f = document.getElementById("pgn-form"); if (f) f.onsubmit = async e => { e.preventDefault(); const m = document.getElementById("pgn-msg"), say = t => { bilanUI.msg = t; m.textContent = t; };
+    const rows = parsePGN(document.getElementById("pgn-text").value.trim(), "jtesson");
+    if (!rows.length) return say("Partie illisible. Il faut le PGN complet d'une partie en 10 minutes de jtesson, avec les lignes entre crochets.");
+    if (!store.games.some(q => q.id === rows[0][0])) rows[0][0] = "pgn-" + rows[0][0].replace(/^pgn-/, ""); // remplacée par la version de chess.com dès qu'elle arrive
+    const test = new Chess(); if (!rows[0][9].split(" ").every(x => test.move(x))) return say("Un coup de ce PGN est illisible. Copie-le à nouveau en entier.");
+    try { await addRows(rows); } catch(x){ return say("Impossible d'enregistrer la partie sur cet appareil."); }
+    bilanUI.msg = ""; const mv = rows[0][9], hit = store.games.find(x => x.mv.join(" ") === mv && Math.abs(x.t - rows[0][1]) < 2*DAY/1000) || store.games.find(x => x.mv.join(" ") === mv); startAnalysis(); openBilan(hit && hit.id); if (hit && !isDone(hit)) bilanRun(hit); };
+  if (g && !isDone(g) && !bilanUI.busy && !SF.dead) bilanRun(g);
+}
+// La partie affichée passe avant toutes les autres
+async function bilanRun(g){
+  if (bilanUI.busy) return; bilanUI.busy = g.id; if (state.view === "bilan") render();
+  const was = AN.run; AN.stop = true; while (AN.run) await new Promise(r => setTimeout(r, 60)); AN.stop = false;
+  let r = null; try { r = await analyseGame(g); } catch(e){ console.error("bilan", e); }
+  if (r) { AN.all[g.id] = r; saveAn(); buildDyn(); } bilanUI.busy = null;
+  if (state.view === "bilan" || state.view === "home") { const y = scrollY; render(); window.scrollTo(0, y); }
+  if (r) { if (was && !AN.pause) runAnalysis(); else syncAn(true); }
 }
 
 const hot = null;
