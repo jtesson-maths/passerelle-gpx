@@ -26,7 +26,40 @@
    "purpose": "maskable"
   }
  ],
+ "share_target": {
+  "action": "./partage",
+  "method": "POST",
+  "enctype": "multipart/form-data",
+  "params": {
+   "title": "title",
+   "text": "text",
+   "url": "url",
+   "files": [
+    {
+     "name": "pgn",
+     "accept": [
+      ".pgn",
+      "text/plain",
+      "text/*",
+      "application/x-chess-pgn",
+      "application/vnd.chess-pgn",
+      "application/octet-stream"
+     ]
+    }
+   ]
+  }
+ },
  "shortcuts": [
+  {
+   "name": "Ma dernière partie",
+   "url": "./#derniere",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
   {
    "name": "Finales",
    "url": "./#finales",

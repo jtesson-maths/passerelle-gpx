@@ -17,7 +17,7 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
 .hz-go{display:flex;align-items:center;justify-content:space-between;gap:12px 24px}.hz .hz-go .btn.primary{background:var(--rose);color:#000;border-color:var(--rose)}
 .hz-due{margin:16px 0 0}
 @media (max-width:760px){.hz-go{flex-direction:column;align-items:stretch}.hz-go .btn{justify-content:space-between}}
-.bil-sub{font-size:16px;line-height:1.4}.bil-nav{gap:8px;flex-wrap:nowrap}.bil-nav .btn{min-width:48px;font-size:18px}
+.bil-note{margin-bottom:16px}.bil-sub{font-size:16px;line-height:1.4}.bil-nav{gap:8px;flex-wrap:nowrap}.bil-nav .btn{min-width:48px;font-size:18px}
 .bil-top{margin-top:8px}.bil-top h2{font-size:28px;line-height:1.15}
 .bil-k{width:28px;height:28px;display:grid;place-items:center;background:var(--rose);color:#0b0b0b;font-weight:700;align-self:start;margin-top:2px}.fin-x.bil-x{padding:12px 4px}.bil-x .muted{font-size:15px;line-height:1.4}
 .bil-t td{white-space:nowrap}@media (max-width:760px){.bil-p .tabs{display:grid;grid-template-columns:1fr 1fr;width:100%}.bil-p .tabs button{min-height:44px}}.bil-p>div:last-child{min-width:0}
@@ -3517,7 +3517,7 @@ const mean = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : null;
 const dec = (v, n) => v.toLocaleString("fr-FR", {minimumFractionDigits:n, maximumFractionDigits:n});
 const played = () => store.games.filter(g => g.mv.length > 7).sort((a,b) => a.t - b.t);
 const lastGame = () => played().pop();
-const openBilan = id => { bilanUI.id = id || null; state.view = "bilan"; state.fin = null; render(); window.scrollTo(0,0); };
+const openBilan = id => { if (id) bilanUI.note = ""; bilanUI.id = id || null; state.view = "bilan"; state.fin = null; render(); window.scrollTo(0,0); };
 
 function compareRows(g){
   const s = statsOf(g), before = analysed().filter(x => x.t < g.t).sort((a,b) => a.t - b.t).slice(-40).map(statsOf), n = before.length, rows = [];
@@ -3601,9 +3601,9 @@ function bilanCard(){
 }
 function renderBilan(){
   const all = played(), g = all.find(x => x.id === bilanUI.id) || all[all.length - 1];
-  const paste = `<section class="section"><div class="sec-head"><h2>Partie absente ?</h2></div><p>chess.com met parfois plusieurs heures à donner une partie. Tu peux la coller ici : sur chess.com, « Partager », puis « PGN ».</p>
+  const paste = `<section class="section"><div class="sec-head"><h2>Partie absente ?</h2></div><p>chess.com met parfois plusieurs heures à donner une partie. Sur Android, exporte le PGN et partage-le vers « Échecs ». Sinon, colle-le ici : sur chess.com, « Partager », puis « PGN ».</p>
     <form id="pgn-form" class="sync-form"><label class="eyebrow" for="pgn-text">PGN de la partie</label><textarea id="pgn-text" rows="4" spellcheck="false" required></textarea><button class="btn primary go" type="submit">Analyser</button></form><p id="pgn-msg" role="status">${esc(bilanUI.msg)}</p></section>`;
-  const top = `<div class="backbar"><button class="btn small primary" id="back">Accueil</button>${g ? `<span class="row bil-nav"><button class="btn small" id="b-prev" ${all.indexOf(g) > 0 ? "" : "disabled"} aria-label="Partie précédente">←</button><button class="btn small" id="b-next" ${all.indexOf(g) < all.length - 1 ? "" : "disabled"} aria-label="Partie suivante">→</button></span>` : ""}</div>`;
+  const top = `${bilanUI.note ? `<div class="note bad bil-note" role="status"><p><b>Partie partagée non ajoutée.</b> ${esc(bilanUI.note)}</p></div>` : ""}<div class="backbar"><button class="btn small primary" id="back">Accueil</button>${g ? `<span class="row bil-nav"><button class="btn small" id="b-prev" ${all.indexOf(g) > 0 ? "" : "disabled"} aria-label="Partie précédente">←</button><button class="btn small" id="b-next" ${all.indexOf(g) < all.length - 1 ? "" : "disabled"} aria-label="Partie suivante">→</button></span>` : ""}</div>`;
   if (!g) { app.innerHTML = top + `<header class="brand"><h1>Dernière partie</h1></header><p>${store.status === "ready" ? "Aucune partie pour l'instant." : "Chargement de tes parties…"}</p>` + paste; wireBilan(null, all); return; }
   const isLast = g === all[all.length - 1], ok = isDone(g);
   const head = `<header class="brand"><span class="eyebrow">${isLast ? "Ma dernière partie" : "Partie n° " + (all.indexOf(g) + 1)} · ${fmtDate(g.t)}</span><h1>${g.r === "W" ? "Victoire" : g.r === "L" ? "Défaite" : "Nulle"}</h1></header>
@@ -3637,13 +3637,28 @@ function wireBilan(g, all){
     app.querySelectorAll(".bil-x").forEach(b => b.onclick = () => bilanSee(g, +b.dataset.ply + 1)); }
   app.querySelectorAll("[data-metric]").forEach(b => b.onclick = () => { bilanUI.metric = b.dataset.metric; const y = scrollY; render(); window.scrollTo(0, y); });
   const f = document.getElementById("pgn-form"); if (f) f.onsubmit = async e => { e.preventDefault(); const m = document.getElementById("pgn-msg"), say = t => { bilanUI.msg = t; m.textContent = t; };
-    const rows = parsePGN(document.getElementById("pgn-text").value.trim(), "jtesson");
-    if (!rows.length) return say("Partie illisible. Il faut le PGN complet d'une partie en 10 minutes de jtesson, avec les lignes entre crochets.");
-    if (!store.games.some(q => q.id === rows[0][0])) rows[0][0] = "pgn-" + rows[0][0].replace(/^pgn-/, ""); // remplacée par la version de chess.com dès qu'elle arrive
-    const test = new Chess(); if (!rows[0][9].split(" ").every(x => test.move(x))) return say("Un coup de ce PGN est illisible. Copie-le à nouveau en entier.");
-    try { await addRows(rows); } catch(x){ return say("Impossible d'enregistrer la partie sur cet appareil."); }
-    bilanUI.msg = ""; const mv = rows[0][9], hit = store.games.find(x => x.mv.join(" ") === mv && Math.abs(x.t - rows[0][1]) < 2*DAY/1000) || store.games.find(x => x.mv.join(" ") === mv); startAnalysis(); openBilan(hit && hit.id); if (hit && !isDone(hit)) bilanRun(hit); };
+    const no = await bilanImport(document.getElementById("pgn-text").value); if (no) say(no); };
   if (g && !isDone(g) && !bilanUI.busy && !SF.dead) bilanRun(g);
+}
+// Enregistre un PGN collé ou partagé et ouvre son bilan. Renvoie un message en cas de refus.
+async function bilanImport(text){
+  const t = String(text || "").replace(/\r/g, "").trim();
+  if (/\[(White|Black) "/.test(t) && !/\[(White|Black) "jtesson"\]/i.test(t)) return "Ce n'est pas une partie de jtesson.";
+  if (/\[TimeControl "/.test(t) && !/\[TimeControl "600"\]/.test(t)) return "Le carnet ne suit que tes parties en 10 minutes.";
+  const rows = parsePGN(t, "jtesson").sort((a, b) => a[1] - b[1]);
+  if (!rows.length) return "Partie illisible. Il faut le PGN complet, avec les lignes entre crochets, pas seulement un lien.";
+  for (const w of rows) { const c = new Chess(); if (!w[9].split(" ").every(x => c.move(x))) return "Un coup de ce PGN est illisible. Exporte la partie à nouveau.";
+    if (!store.games.some(q => q.id === w[0])) w[0] = "pgn-" + w[0].replace(/^pgn-/, ""); } // remplacée par la version de chess.com dès qu'elle arrive
+  try { await addRows(rows); } catch(x){ return "Impossible d'enregistrer la partie sur cet appareil."; }
+  const mv = rows[rows.length - 1][9], hit = store.games.filter(x => x.mv.join(" ") === mv).pop();
+  bilanUI.msg = ""; startAnalysis(); openBilan(hit && hit.id); if (hit && !isDone(hit)) bilanRun(hit); return "";
+}
+// Partie envoyée par le menu « Partager » d'Android : le service worker l'a mise de côté
+async function openShared(){
+  let text = null; try { const c = await caches.open("carnet-partage"), r = await c.match("partage"); if (r) { text = await r.text(); await c.delete("partage"); } } catch(e){}
+  if (text === null) return;
+  for (let i = 0; i < 100 && store.status !== "ready"; i++) await new Promise(r => setTimeout(r, 100));
+  const no = await bilanImport(text); if (no) { bilanUI.note = no; openBilan(); }
 }
 // La partie affichée passe avant toutes les autres
 async function bilanRun(g){
@@ -3662,6 +3677,8 @@ function boot(d){
   if (d && d.view === "study" && LINES[d.line]) { openStudy(d.line, "lesson"); lessonGo(d.ply || 0); return; }
   render();
 }
+if (location.hash === "#derniere") state.view = "bilan";
+if (location.hash === "#partage") { state.view = "bilan"; openShared(); }
 if (location.hash === "#finales") state.view = "finales";
 if (location.hash === "#partie") { state.view = "play"; state.play = {started:false}; }
 if (location.hash) history.replaceState(null, "", location.pathname);
