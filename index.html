@@ -23,6 +23,16 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
 .bil-t td{white-space:nowrap}@media (max-width:760px){.bil-p .tabs{display:grid;grid-template-columns:1fr 1fr;width:100%}.bil-p .tabs button{min-height:44px}}.bil-p>div:last-child{min-width:0}
 .bil-t{width:100%;border-collapse:collapse;font-size:16px}.bil-t th,.bil-t td{text-align:right;padding:11px 0 11px 10px;border-bottom:1px solid var(--soft);font-variant-numeric:tabular-nums;vertical-align:baseline}.bil-t th[scope=row]{text-align:left;font-weight:500;padding-left:0;line-height:1.3}.bil-t thead th{font-size:14px;font-weight:600;color:var(--muted)}.bil-t td:last-child{white-space:nowrap;font-weight:600;font-size:14px;color:var(--muted)}.bil-t td.bil-up{color:var(--good)}.bil-t td.bil-down{color:var(--bad)}
 .pb{display:flex;gap:6px;align-items:flex-end;margin:16px 0 8px;border:0}.pb>div{flex:1 1 0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:4px}.pb>div:first-child span{justify-self:start}.pb>div:last-child span{justify-self:end;direction:rtl}.pb>div span{width:0;overflow:visible;display:flex;justify-content:center}.pb>div:first-child span,.pb>div:last-child span{justify-content:flex-start}.pb b{font-size:15px;font-variant-numeric:tabular-nums}.pb i{width:100%;max-width:56px;background:var(--ink);opacity:.32}.pb i.now{background:var(--rose);opacity:1}.pb span{font-size:12px;color:var(--muted);height:16px;white-space:nowrap}
+.rv-bar{position:relative;height:28px;border:var(--bw) solid var(--line);background:var(--surface);overflow:hidden;width:100%;max-width:min(560px,calc(100svh - 190px));margin:0 auto}.rv-bar i{position:absolute;inset:0 auto 0 0;width:50%;background:var(--rose);opacity:.45;transition:width .25s}.rv-bar b{position:relative;display:block;padding:0 12px;font-size:15px;line-height:25px;font-weight:700}.rv-bar.wait i{opacity:.12}
+@media (max-width:860px){.rv-bar{max-width:min(560px,100%)}body.fs .rv-bar{flex:none;max-width:none;border-width:0 0 1px;border-color:var(--soft)}body.fs .rv .board-wrap{width:min(100vw,100dvh - 400px)}}
+.rv-good{--k:#17733c}.rv-ink{--k:#0b0b0b}.rv-plain{--k:#5f5f5f}.rv-mid{--k:#8a6100}.rv-warm{--k:#b64a00}.rv-bad{--k:#c42a18}
+.rv-badge{position:absolute;z-index:6;transform:translate(-50%,-50%);min-width:7.4cqw;height:7.4cqw;padding:0 1cqw;display:grid;place-items:center;background:var(--k);color:#fff;font:700 max(13px,4.2cqw)/1 var(--f-body);border:2px solid #fff;pointer-events:none}
+.rv-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.rv-tag{background:var(--k);color:#fff;font-weight:700;font-size:15px;padding:3px 9px;white-space:nowrap}
+.rv .note p{font-size:17px;line-height:1.45;max-width:56ch}.rv .note .rv-state,.rv-state{font-size:14px}.rv-state:empty{display:none}
+.rv-line{display:flex;flex-wrap:wrap;gap:4px}.rv-line button{border:0;background:transparent;font:500 17px var(--f-mono);min-height:44px;padding:0 8px}.rv-line button.cur{background:var(--block);color:var(--on-block);font-weight:700}
+.rv-nav{display:grid;grid-template-columns:56px minmax(0,1fr) minmax(0,1fr);gap:8px}.rv-nav .btn{min-height:52px;padding:0 8px;font-size:16px;line-height:1.15}.rv-nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}
+.rv-acts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-bottom:8px}.rv-h .muted{font-size:15px}
+.rv-m{box-shadow:inset 0 -4px 0 var(--k)}.rv-dot{display:inline-block;width:12px;height:12px;background:var(--k);margin-right:10px}.rv-sum th,.rv-sum td{padding-top:5px!important;padding-bottom:5px!important;line-height:1.3!important}.rv-sum td:last-child{color:var(--ink);font-size:16px}
 .sync-form textarea{padding:10px 12px;border:var(--bw) solid var(--line);border-radius:2px;background:var(--surface);color:var(--ink);font:500 16px/1.4 var(--f-mono);min-width:0;resize:vertical}
 .weak-n.bil-L{color:var(--ink)}
 .weak-n{font-family:var(--f-display);font-size:52px;line-height:1;min-width:56px;text-align:center;font-variant-numeric:tabular-nums;color:var(--rose)}
@@ -1305,12 +1315,13 @@ const markSquares = t => esc(t).replace(SQ_RE, "$1<mark>$2</mark>");
 
 function render(){
   stopTimers();
-  document.body.classList.toggle("fs", state.view === "study" || state.view === "game" || state.view === "fin" || (state.view === "play" && state.play.started));
+  document.body.classList.toggle("fs", state.view === "study" || state.view === "game" || state.view === "revue" || state.view === "fin" || (state.view === "play" && state.play.started));
   trackView();
   if (state.view === "home") renderHome();
   else if (state.view === "sync") renderSync();
   else if (state.view === "faibles") renderFaibles();
   else if (state.view === "bilan") renderBilan();
+  else if (state.view === "revue") renderRevue();
   else if (state.view === "opening") renderOpening();
   else if (state.view === "progress") renderProgress();
   else if (state.view === "game") renderGame();
@@ -3194,16 +3205,17 @@ function sfStart(){
   const die = () => { SF.dead = true; if (SF.w) SF.w.terminate(); SF.w = null; const l = SF.cur ? [SF.cur, ...SF.q] : SF.q; SF.cur = null; SF.q = []; l.forEach(j => j.done(null)); };
   SF.w.onerror = die;
   SF.w.onmessage = e => { const l = String(e.data), j = SF.cur; if (!j) return;
-    const m = l.match(/ score (cp|mate) (-?\d+).* pv (\S+)/);
-    if (m) { const v = +m[2]; j.r = {v: m[1] === "cp" ? Math.max(-9000, Math.min(9000, v)) : v > 0 ? 10000 - v : -10000 - v, best: m[3]}; }
+    const m = l.match(/ multipv (\d+) .*score (cp|mate) (-?\d+).* pv (.+)$/);
+    if (m) { const n = +m[3], v = m[2] === "cp" ? Math.max(-9000, Math.min(9000, n)) : n > 0 ? 10000 - n : -10000 - n, pv = m[4].trim().split(" "); if (m[1] === "1") j.r = {v, best:pv[0], pv, w:j.r && j.r.w}; else if (j.r) j.r.w = v; }
     if (l.startsWith("bestmove")) { clearTimeout(j.to); SF.cur = null; j.done(j.r || null); sfNext(); } };
   SF.w.postMessage("uci"); SF.w.postMessage("setoption name Hash value 16");
 }
 function sfNext(){ if (SF.cur || !SF.q.length || !SF.w) return; const j = SF.cur = SF.q.shift();
   j.to = setTimeout(() => { if (SF.cur === j) SF.w.postMessage("stop"); }, 20000);
+  if ((SF.mpv || 1) !== j.mpv) { SF.mpv = j.mpv; SF.w.postMessage("setoption name MultiPV value " + j.mpv); }
   SF.w.postMessage("position fen " + j.fen); SF.w.postMessage("go depth " + j.d + " movetime " + j.ms); }
 // Évaluation vue du camp au trait, en centipions ; ±10000 − n = mat en n coups
-const sfEval = (fen, d, ms, first) => new Promise(done => { sfStart(); if (SF.dead) return done(null); const j = {fen, d, ms, done}; first ? SF.q.unshift(j) : SF.q.push(j); sfNext(); });
+const sfEval = (fen, d, ms, first, mpv) => new Promise(done => { sfStart(); if (SF.dead) return done(null); const j = {fen, d, ms, done, mpv:mpv || 1}; first ? SF.q.unshift(j) : SF.q.push(j); sfNext(); });
 
 const CATS = {
   mat:{t:"Mats ratés", one:"mat raté", x:"Trouve le mat", tip:"Avant chaque coup, passe en revue tous les échecs possibles."},
@@ -3571,7 +3583,7 @@ function winChart(el, g, marks){
   svg.onpointerleave = () => { bar.setAttribute("visibility", "hidden"); out.textContent = base; };
   svg.onclick = e => bilanSee(g, at(e));
 }
-const bilanSee = (g, ply) => { openGame(g.id); state.finBack = {bilan:g.id}; gameGo(ply, true); };
+const bilanSee = (g, ply) => openRevue(g, ply);
 
 /* Progrès : une barre par groupe de 10 parties */
 const METRICS = {
@@ -3601,9 +3613,9 @@ function bilanCard(){
 }
 function renderBilan(){
   const all = played(), g = all.find(x => x.id === bilanUI.id) || all[all.length - 1];
-  const paste = `<section class="section"><div class="sec-head"><h2>Partie absente ?</h2></div><p>chess.com met parfois plusieurs heures à donner une partie. Sur Android, exporte le PGN et partage-le vers « Échecs ». Sinon, colle-le ici : sur chess.com, « Partager », puis « PGN ».</p>
+  const paste = `<section class="section"><div class="sec-head"><h2>Analyser une partie</h2></div><p>Sur Android, exporte le PGN et partage-le vers « Échecs ». Sinon, colle-le ici. Une partie d'une autre cadence ou d'un autre joueur est analysée aussi, sans entrer dans ton historique.</p>
     <form id="pgn-form" class="sync-form"><label class="eyebrow" for="pgn-text">PGN de la partie</label><textarea id="pgn-text" rows="4" spellcheck="false" required></textarea><button class="btn primary go" type="submit">Analyser</button></form><p id="pgn-msg" role="status">${esc(bilanUI.msg)}</p></section>`;
-  const top = `${bilanUI.note ? `<div class="note bad bil-note" role="status"><p><b>Partie partagée non ajoutée.</b> ${esc(bilanUI.note)}</p></div>` : ""}<div class="backbar"><button class="btn small primary" id="back">Accueil</button>${g ? `<span class="row bil-nav"><button class="btn small" id="b-prev" ${all.indexOf(g) > 0 ? "" : "disabled"} aria-label="Partie précédente">←</button><button class="btn small" id="b-next" ${all.indexOf(g) < all.length - 1 ? "" : "disabled"} aria-label="Partie suivante">→</button></span>` : ""}</div>`;
+  const top = `${bilanUI.note ? `<div class="note bad bil-note" role="status"><p><b>Partie partagée non lue.</b> ${esc(bilanUI.note)}</p></div>` : ""}<div class="backbar"><button class="btn small primary" id="back">Accueil</button>${g ? `<span class="row bil-nav"><button class="btn small" id="b-prev" ${all.indexOf(g) > 0 ? "" : "disabled"} aria-label="Partie précédente">←</button><button class="btn small" id="b-next" ${all.indexOf(g) < all.length - 1 ? "" : "disabled"} aria-label="Partie suivante">→</button></span>` : ""}</div>`;
   if (!g) { app.innerHTML = top + `<header class="brand"><h1>Dernière partie</h1></header><p>${store.status === "ready" ? "Aucune partie pour l'instant." : "Chargement de tes parties…"}</p>` + paste; wireBilan(null, all); return; }
   const isLast = g === all[all.length - 1], ok = isDone(g);
   const head = `<header class="brand"><span class="eyebrow">${isLast ? "Ma dernière partie" : "Partie n° " + (all.indexOf(g) + 1)} · ${fmtDate(g.t)}</span><h1>${g.r === "W" ? "Victoire" : g.r === "L" ? "Défaite" : "Nulle"}</h1></header>
@@ -3612,7 +3624,7 @@ function renderBilan(){
   if (!ok) body = `<div class="note"><p>${SF.dead ? "Le moteur d'analyse ne démarre pas sur cet appareil." : bilanUI.busy === g.id ? "Stockfish analyse cette partie. Quelques secondes…" : "Cette partie n'est pas encore analysée."}</p>${SF.dead || bilanUI.busy === g.id ? "" : `<button class="btn small primary" id="b-run">Analyser</button>`}</div>`;
   else { const {rows, n, s} = compareRows(g), T = turning(g), a = AN.all[g.id], dev = analysis.get(g.id) || analyzeGame(g, 44), nb = a.m.filter(m => m[3] >= -250).length;
     const book = dev.dev.who === "me" ? `Tu quittes ton carnet au coup ${plyLabel(dev.dev.ply)} : il jouait ${dev.dev.exp.map(fr).join(" ou ")}.` : dev.dev.who === "opp" ? `L'adversaire sort du carnet au coup ${plyLabel(dev.dev.ply)}, pas toi.` : "Tu as suivi ton carnet jusqu'au bout de la ligne.";
-    body = `<section class="hz bil-top"><h2>${esc(headline(g, s))}</h2><p><b>Pour la prochaine :</b> ${esc(advice(g, s))}</p>${nb ? `<div class="hz-go"><button class="btn primary go" id="b-replay">Rejouer ${nb > 1 ? "mes " + nb + " erreurs" : "mon erreur"}</button></div>` : ""}</section>
+    body = `<section class="hz bil-top"><h2>${esc(headline(g, s))}</h2><p><b>Pour la prochaine :</b> ${esc(advice(g, s))}</p><div class="hz-go"><button class="btn primary go" id="b-rev">Revoir coup par coup</button>${nb ? `<button class="btn" id="b-replay">Rejouer ${nb > 1 ? "mes " + nb + " erreurs" : "mon erreur"}</button>` : ""}</div></section>
     ${evs(a) ? `<section class="section"><div class="sec-head"><h2>Le film</h2></div><div id="wc" class="chart-box"></div><p class="muted" id="wc-out">Tes chances de gain, en %. Touche la courbe pour voir la position.</p></section>` : ""}
     ${T.length ? `<section class="section"><div class="sec-head"><h2>${T.length > 1 ? "Les moments clés" : "Le moment clé"}</h2></div><div class="fin-list">${T.map((m, k) => { const x = bilanEx(g, m); return `<button class="fin-x bil-x" data-ply="${m[0]}"><span class="bil-k">${k+1}</span><span class="fin-n"><b>${plyLabel(m[0])}${fr(g.mv[m[0]])} · ${CATS[m[1]].one}</b><span class="muted">${esc(x.why)}${m[1] === "prise" ? "" : " Il fallait " + fr(x.best) + "."}</span></span><span class="arrow" aria-hidden="true">→</span></button>`; }).join("")}</div></section>` : ""}
     <section class="section"><div class="sec-head"><h2>Par rapport à d'habitude</h2></div>
@@ -3631,7 +3643,7 @@ function renderBilan(){
 }
 function wireBilan(g, all){
   const on = (id, f) => { const b = document.getElementById(id); if (b) b.onclick = f; };
-  on("back", goHome); const go = d => openBilan(all[all.indexOf(g) + d].id); on("b-prev", () => go(-1)); on("b-next", () => go(1)); on("b-run", () => bilanRun(g));
+  on("back", goHome); const go = d => openBilan(all[all.indexOf(g) + d].id); on("b-prev", () => go(-1)); on("b-next", () => go(1)); on("b-run", () => bilanRun(g)); on("b-rev", () => openRevue(g, 0));
   if (g && isDone(g)) { const el = document.getElementById("wc"); if (el) winChart(el, g, turning(g));
     on("b-replay", () => { const ids = AN.all[g.id].m.filter(m => m[3] >= -250).slice(0, 8).map(m => bilanEx(g, m).id); finSeries(ids); state.fin.from = "bilan"; state.fin.gid = g.id; });
     app.querySelectorAll(".bil-x").forEach(b => b.onclick = () => bilanSee(g, +b.dataset.ply + 1)); }
@@ -3643,10 +3655,8 @@ function wireBilan(g, all){
 // Enregistre un PGN collé ou partagé et ouvre son bilan. Renvoie un message en cas de refus.
 async function bilanImport(text){
   const t = String(text || "").replace(/\r/g, "").trim();
-  if (/\[(White|Black) "/.test(t) && !/\[(White|Black) "jtesson"\]/i.test(t)) return "Ce n'est pas une partie de jtesson.";
-  if (/\[TimeControl "/.test(t) && !/\[TimeControl "600"\]/.test(t)) return "Le carnet ne suit que tes parties en 10 minutes.";
   const rows = parsePGN(t, "jtesson").sort((a, b) => a[1] - b[1]);
-  if (!rows.length) return "Partie illisible. Il faut le PGN complet, avec les lignes entre crochets, pas seulement un lien.";
+  if (!rows.length) { const f = freeGame(t); if (typeof f === "string") return f; delete REV.all.tmp; bilanUI.msg = ""; openRevue(f, 0); return ""; } // autre joueur ou autre cadence : revue seule, hors historique
   for (const w of rows) { const c = new Chess(); if (!w[9].split(" ").every(x => c.move(x))) return "Un coup de ce PGN est illisible. Exporte la partie à nouveau.";
     if (!store.games.some(q => q.id === w[0])) w[0] = "pgn-" + w[0].replace(/^pgn-/, ""); } // remplacée par la version de chess.com dès qu'elle arrive
   try { await addRows(rows); } catch(x){ return "Impossible d'enregistrer la partie sur cet appareil."; }
@@ -3670,6 +3680,250 @@ async function bilanRun(g){
   if (r) { if (was && !AN.pause) runAnalysis(); else syncAn(true); }
 }
 
+/* ====================================================================
+   REVUE COUP PAR COUP : une note pour chaque coup, le meilleur coup en
+   flèche, pourquoi, et les suites à dérouler sur l'échiquier
+   ==================================================================== */
+const REV = {all:{}, tok:0, busy:null, tmp:null}, REV_KEY = "carnet-revues", REV_V = 1;
+try { REV.all = JSON.parse(AP.get(REV_KEY) || "{}"); } catch(e){}
+const revSave = () => { const keep = Object.entries(REV.all).filter(([k, r]) => k !== "tmp" && r.v === REV_V && r.p.length === r.n && r.p.every(Boolean)).sort((a,b) => b[1].at - a[1].at).slice(0, 12); AP.put(REV_KEY, JSON.stringify(Object.fromEntries(keep))); };
+const RK = {
+  seul:{t:"Seul bon coup", s:"!", c:"good"}, best:{t:"Meilleur coup", s:"★", c:"good"}, book:{t:"Coup du carnet", s:"≡", c:"ink"}, exc:{t:"Excellent", s:"✓", c:"good"}, bon:{t:"Bon coup", s:"✓", c:"plain"},
+  imp:{t:"Imprécision", s:"?!", c:"mid"}, err:{t:"Erreur", s:"?", c:"warm"}, gaf:{t:"Grosse erreur", s:"??", c:"bad"}, mat:{t:"Mat raté", s:"#", c:"bad"}};
+const REV_BAD = ["imp", "err", "gaf", "mat"];
+
+/* ---------- Géométrie : qui attaque quoi ---------- */
+const RVAL = {p:1, n:3, b:3, r:5, q:9, k:100}, other = c => c === "w" ? "b" : "w";
+const snap = ch => { const M = {}; for (const f of FILES) for (let r = 1; r <= 8; r++) { const p = ch.get(f + r); if (p) M[f + r] = p; } return M; };
+const DIAG = [[1,1],[1,-1],[-1,1],[-1,-1]], ORTH = [[1,0],[-1,0],[0,1],[0,-1]];
+const sqAt = (f, r) => f >= 0 && f < 8 && r >= 1 && r <= 8 ? FILES[f] + r : null;
+function reach(M, sq){ // cases attaquées par la pièce posée en sq
+  const p = M[sq], f = FILES.indexOf(sq[0]), r = +sq[1], out = []; if (!p) return out;
+  const hop = l => l.forEach(([a, b]) => { const s = sqAt(f + a, r + b); if (s) out.push(s); });
+  if (p.type === "p") { const d = p.color === "w" ? 1 : -1; hop([[1,d],[-1,d]]); }
+  else if (p.type === "n") hop([[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]]);
+  else if (p.type === "k") hop(DIAG.concat(ORTH));
+  else for (const [a, b] of p.type === "b" ? DIAG : p.type === "r" ? ORTH : DIAG.concat(ORTH)) for (let k = 1; k < 8; k++) { const s = sqAt(f + a*k, r + b*k); if (!s) break; out.push(s); if (M[s]) break; }
+  return out;
+}
+const attackers = (M, sq, col) => Object.keys(M).filter(s => M[s].color === col && s !== sq && reach(M, s).includes(sq)).sort((a, b) => RVAL[M[a].type] - RVAL[M[b].type]);
+function see(M, sq, by){ // points gagnés par « by » en prenant en sq, reprises comprises
+  const a = attackers(M, sq, by); if (!a.length || !M[sq]) return 0;
+  const N = Object.assign({}, M); N[sq] = M[a[0]]; delete N[a[0]];
+  if (M[a[0]].type === "k" && attackers(N, sq, other(by)).length) return 0;
+  return Math.max(0, RVAL[M[sq].type] - see(N, sq, other(by)));
+}
+const hanging = (M, col) => Object.keys(M).filter(s => M[s].color === col && M[s].type !== "k").map(s => ({s, v:see(M, s, other(col))})).filter(x => x.v >= 1).sort((a, b) => b.v - a.v);
+const matOf = (M, col) => Object.values(M).reduce((n, p) => n + (p.type === "k" ? 0 : p.color === col ? RVAL[p.type] : -RVAL[p.type]), 0);
+
+/* ---------- Une suite de coups et ce qu'elle rapporte ---------- */
+function playLine(fen, ucis, max){
+  const ch = new Chess(fen), out = []; for (const u of ucis.slice(0, max || 12)) { const m = uciMove(ch, u); if (!m) break; out.push(Object.assign(m, {fen:ch.fen(), mate:ch.in_checkmate()})); } return out;
+}
+// Matériel gagné par « col » au dernier moment calme de la suite
+function swing(fen, line, col){
+  const base = matOf(snap(new Chess(fen)), col); let best = {gain:0, k:0};
+  for (let k = 0; k < Math.min(line.length, 9); k++) {
+    const next = line[k+1], M = snap(new Chess(line[k].fen));
+    const calm = next ? !next.captured : !line[k].captured || !see(M, line[k].to, other(line[k].color));
+    if (calm) best = {gain:matOf(M, col) - base, k:k + 1};
+  }
+  return best;
+}
+
+/* ---------- Les mots ---------- */
+const revWords = g => {
+  const N = {p:["pion",0], n:["cavalier",0], b:["fou",0], r:["tour",1], q:["dame",1], k:["roi",0]}, A = c => g.neutral ? null : c === g.c;
+  return {
+    pc:(t, c) => A(c) === null ? (N[t][1] ? "la " : "le ") + N[t][0] + (c === "w" ? (N[t][1] ? " blanche" : " blanc") : N[t][1] ? " noire" : " noir") : (A(c) ? (N[t][1] ? "ta " : "ton ") : N[t][1] ? "sa " : "son ") + N[t][0],
+    fem:t => N[t][1], to:c => A(c) === null ? (c === "w" ? "pour les Blancs" : "pour les Noirs") : A(c) ? "pour toi" : "pour lui",
+    who:c => A(c) === null ? (c === "w" ? "Blancs" : "Noirs") : A(c) ? "Ton coup" : "Coup adverse"};
+};
+const pts = n => n + " point" + (n > 1 ? "s" : "");
+const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
+const listFr = l => l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " et " + l[l.length - 1];
+
+// Pourquoi ce coup est fort. Chaque phrase est vérifiée sur la position.
+function whyGood(g, fen, line, v, ply, prev, same){
+  const W = revWords(g), b = line[0], me = b.color, op = other(me), M = snap(new Chess(fen)), A = snap(new Chess(b.fen)), S = swing(fen, line, me), out = [], name = fr(b.san);
+  if (b.mate) return [name.replace("#", "") + " : échec et mat."];
+  if (v >= 9900) return [name + " force le mat en " + (10000 - v) + "."];
+  const safe = !see(A, b.to, op), hung = hanging(M, me).filter(x => x.v >= 2)[0], cap = b.captured && b.flags.indexOf("e") < 0;
+  if (cap) { const guards = attackers(Object.assign({}, A, {[b.to]:{type:b.captured, color:op}}), b.to, op).length, gain = RVAL[b.captured] - see(A, b.to, op);
+    if (prev && prev.captured && prev.to === b.to && RVAL[b.captured] - RVAL[prev.captured] < 3) out.push(name + " reprend en " + b.to + ".");
+    else if (!guards) out.push(name + " prend " + W.pc(b.captured, op) + ", que rien ne défend.");
+    else if (gain >= 1) out.push(name + " prend " + W.pc(b.captured, op) + " et gagne " + (gain === 1 ? "un pion" : pts(gain)) + ", même après la reprise.");
+    else if (gain === 0 && S.gain <= 0) out.push(name + " échange " + W.pc(b.piece, me) + " contre " + W.pc(b.captured, op) + ".");
+  }
+  if (new Chess(fen).in_check() && !out.length) return !same ? [] : [name + (b.piece === "k" ? " sort le roi de l'échec." : cap ? " prend la pièce qui donnait échec." : " bloque l'échec.")];
+  if (b.promotion) out.push(name + " donne une nouvelle dame.");
+  const hit = reach(A, b.to).filter(s => A[s] && A[s].color === op), big = hit.filter(s => A[s].type === "k" || RVAL[A[s].type] > RVAL[b.piece] || (RVAL[A[s].type] >= 3 && !attackers(A, s, op).length)).sort((x, y) => RVAL[A[y].type] - RVAL[A[x].type]);
+  if (big.length > 1 && safe && S.gain >= 1) out.push("Fourchette : " + W.pc(b.piece, me) + " attaque en même temps " + listFr(big.slice(0, 3).map(s => W.pc(A[s].type, op))) + ".");
+  else if ("brq".includes(b.piece) && safe) { const f = FILES.indexOf(b.to[0]), r = +b.to[1];
+    for (const [x, y] of b.piece === "b" ? DIAG : b.piece === "r" ? ORTH : DIAG.concat(ORTH)) { let a = null; for (let k = 1; k < 8; k++) { const s = sqAt(f + x*k, r + y*k); if (!s) break; if (!A[s]) continue; if (A[s].color !== op) break; if (!a) { a = s; continue; }
+      if ((A[s].type === "k" || (A[s].type === "q" && b.piece !== "q")) && "nbr".includes(A[a].type) && !(b.piece === "r" && A[a].type === "r")) out.push(cap1(W.pc(A[a].type, op)) + " en " + a + " est cloué" + (W.fem(A[a].type) ? "e" : "") + " : derrière, il y a " + W.pc(A[s].type, op) + "."); break; } } }
+  if (hung && !out.length) { const t = W.pc(M[hung.s].type, me);
+    if (b.from === hung.s && safe) out.push(name + " met " + t + " à l'abri : " + (W.fem(M[hung.s].type) ? "elle" : "il") + " était attaqué" + (W.fem(M[hung.s].type) ? "e" : "") + ".");
+    else if (A[hung.s] && !see(A, hung.s, op)) out.push(name + (attackers(A, hung.s, me).length > attackers(M, hung.s, me).length ? " défend " + t + " en " + hung.s + ", qui était en danger." : " écarte la menace sur " + t + " en " + hung.s + ".")); }
+  if (b.san.startsWith("O-O")) out.push("Le roque met le roi à l'abri et fait entrer une tour en jeu.");
+  if (!out.some(t => /gagne |défend\.|Fourchette/.test(t)) && S.gain >= 2 && line.length > 1) out.push("La suite rapporte " + pts(S.gain) + " " + W.to(me) + ".");
+  if (!out.length) { const was = Object.fromEntries(hanging(M, op).map(x => [x.s, x.v])), th = hanging(A, op).find(x => x.v >= 2 && !(was[x.s] >= x.v));
+    if (th && safe) out.push(name + " menace de prendre " + W.pc(A[th.s].type, op) + " en " + th.s + ".");
+    else if ("nb".includes(b.piece) && b.from[1] === (me === "w" ? "1" : "8") && ply < 30) out.push(name + " sort une pièce" + (/^[cdef][45]$/.test(b.to) || reach(A, b.to).some(s => /^[de][45]$/.test(s)) ? " et surveille le centre." : "."));
+    else if (b.piece === "p" && ply < 20 && /^[cde][45]$/.test(b.to)) out.push(name + " prend de la place au centre.");
+    else if (safe && b.san.includes("+")) out.push(name + " donne échec et garde l'initiative."); }
+  return out.slice(0, 2);
+}
+// Ce que le coup joué permet à l'autre camp
+function whyBad(g, fen, p, line, v, ply, bestGain){
+  const W = revWords(g), me = p.color, op = other(me), M = snap(new Chess(fen)), A = snap(new Chess(p.fen)), r = line[0], out = [];
+  if (r && v <= -9900) return [r.mate ? "Ce coup permet " + fr(r.san).replace("#", "") + ", échec et mat." : "Ce coup permet un mat en " + (10000 + v) + ", à commencer par " + fr(r.san) + "."];
+  const S = r ? swing(p.fen, line, me) : {gain:0, k:0}, net = S.gain + (p.captured ? RVAL[p.captured] : 0) + (p.promotion ? RVAL[p.promotion] - 1 : 0);
+  if (r && net <= -1 && net < bestGain) {
+    if (r.captured && RVAL[r.captured] >= 1 && see(A, r.to, op) >= 1) { const t = W.pc(r.captured, me), e = W.fem(r.captured), free = !attackers(A, r.to, me).length, before = see(M, r.to, op);
+      if (r.to === p.to) out.push(cap1(t) + " n'est pas en sécurité en " + p.to + " : " + fr(r.san) + (free ? " " + (e ? "la" : "le") + " prend, et rien ne défend cette case." : " " + (e ? "la" : "le") + " prend."));
+      else if (M[r.to] && before >= 1) out.push(cap1(t) + " en " + r.to + " était déjà attaqué" + (e ? "e" : "") + ". Ce coup ne " + (e ? "la" : "le") + " sauve pas : " + fr(r.san) + ".");
+      else if (reach(M, p.from).includes(r.to)) out.push("Avant ce coup, " + W.pc(p.piece, me) + " défendait " + t + " en " + r.to + ". Maintenant, " + fr(r.san) + " " + (e ? "la" : "le") + " prend.");
+      else out.push("Ce coup laisse " + fr(r.san) + ", qui prend " + t + ".");
+    } else { const B = snap(new Chess(r.fen)), big = reach(B, r.to).filter(s => B[s] && B[s].color === me && (B[s].type === "k" || RVAL[B[s].type] > RVAL[r.piece] || (RVAL[B[s].type] >= 3 && !attackers(B, s, me).length)));
+      out.push(big.length > 1 && !see(B, r.to, me) ? "Ce coup permet une fourchette : " + fr(r.san) + " attaque en même temps " + listFr(big.slice(0, 3).map(s => W.pc(B[s].type, me))) + "." : "Après " + fr(r.san) + ", la suite coûte du matériel."); }
+    out.push("Bilan de la suite : " + pts(-net) + " de moins " + W.to(me) + ".");
+    return out;
+  }
+  const c0 = fen.split(" ")[2], c1 = p.fen.split(" ")[2], mineC = me === "w" ? /[KQ]/ : /[kq]/;
+  if (mineC.test(c0) && !mineC.test(c1) && !p.san.startsWith("O-O")) out.push("Après ce coup, le roque n'est plus possible " + W.to(me) + ".");
+  else if (p.piece === "q" && ply < 16 && !p.captured && p.from === (me === "w" ? "d1" : "d8")) out.push("La dame sort tôt : elle risque d'être chassée, et les autres pièces attendent.");
+  else if ("nb".includes(p.piece) && ply < 16 && !p.captured && p.from[1] !== (me === "w" ? "1" : "8") && !attackers(M, p.from, op).length) out.push("Cette pièce était déjà sortie : au début, mieux vaut en sortir une autre.");
+  return out;
+}
+
+/* ---------- Notes ---------- */
+const revGame = id => id === "tmp" ? REV.tmp : store.games.find(x => x.id === id);
+const revOf = g => { const r = REV.all[g.id]; return r && r.v === REV_V && r.n === g.mv.length + 1 ? r : REV.all[g.id] = {v:REV_V, n:g.mv.length + 1, at:Date.now(), p:Array(g.mv.length + 1).fill(null)}; };
+function revPrep(g){ // positions et coups de la partie, une seule fois
+  if (g.rv) return g.rv; const ch = new Chess(), f = [ch.fen()], m = []; let node = g.neutral ? null : TREES[g.c]; const book = [];
+  g.mv.forEach((s, i) => { const x = ch.move(s); m.push(Object.assign(x, {fen:ch.fen(), mate:ch.in_checkmate()})); f.push(ch.fen()); node = node && node.kids[s]; book.push(!!node); });
+  Object.defineProperty(g, "rv", {value:{f, m, book, over:ch.game_over()}, enumerable:false}); return g.rv;
+}
+function revKind(g, i){
+  const R = revOf(g), a = R.p[i], b = R.p[i+1]; if (!a || !b) return null; const {f, m, book} = revPrep(g), p = m[i], uci = p.from + p.to + (p.promotion || ""), same = a.pv[0] === uci || p.mate;
+  const av = a.v, bv = -b.v, drop = Math.max(0, winP(av) - winP(bv)), mine = !g.neutral && p.color === g.c, an = mine && AN.all[g.id] && isDone(g) ? AN.all[g.id].m.find(x => x[0] === i) : null;
+  if (same) { const prev = m[i-1]; if (a.w !== undefined && winP(av) - winP(a.w) >= .2 && !(prev && prev.captured && prev.to === p.to) && new Chess(f[i]).moves().length > 2) return "seul"; return book[i] ? "book" : "best"; }
+  if (an) return an[1] === "mat" ? "mat" : "gaf";
+  if (av >= 9997 && (bv < 9900 || av === 9999) && !(mine && AN.all[g.id])) return "mat";
+  if (book[i] && drop < .1) return "book";
+  // position déjà gagnée ou perdue : les chances bougent peu, on regarde aussi l'écart en pions
+  const lim = v => Math.max(-1000, Math.min(1000, v)), gap = lim(av) - lim(bv), lets = bv <= -9995 && av > -9900;
+  if (drop < .2 && (lets || gap >= 400)) return "err"; if (drop < .1 && gap >= 200) return "imp";
+  return drop < .02 ? "exc" : drop < .05 ? "bon" : drop < .1 ? "imp" : drop < .2 || mine && isDone(g) ? "err" : "gaf"; // mes grosses erreurs sont celles du bilan, vérifiées plus à fond
+}
+const revDone = g => revOf(g).p.filter(Boolean).length;
+
+/* ---------- Calcul, en commençant par la position affichée ---------- */
+async function revRun(g){
+  const tok = ++REV.tok, R = revOf(g), {f, over} = revPrep(g); if (R.p.every(Boolean)) return;
+  const was = AN.run; if (AN.run && !bilanUI.busy) AN.stop = true;
+  while (AN.run || bilanUI.busy) { await new Promise(r => setTimeout(r, 60)); if (tok !== REV.tok) return; } AN.stop = false;
+  const live = () => tok === REV.tok && state.view === "revue" && state.rev.id === g.id;
+  while (live()) {
+    const c = state.rev.ply, i = [c, c - 1, c + 1].find(k => k >= 0 && k < R.n && !R.p[k]), k = i !== undefined ? i : R.p.findIndex(x => !x); if (k < 0) break;
+    if (k === R.n - 1 && over) { R.p[k] = {v:new Chess(f[k]).in_checkmate() ? -10000 : 0, pv:[]}; }
+    else { const r = await sfEval(f[k], 14, 700, false, 2); if (!r) { if (live()) revShow(); return; }
+      R.p[k] = {v:r.v, pv:(r.pv || [r.best]).slice(0, 10)}; if (r.w !== undefined) R.p[k].w = r.w; }
+    if (live() && !state.rev.line) revShow(true); else if (live()) revState();
+  }
+  if (R.p.every(Boolean)) { R.at = Date.now(); revSave(); }
+  if (tok === REV.tok && was && !AN.pause) runAnalysis();
+}
+
+/* ---------- Écran ---------- */
+function openRevue(g, ply){ if (g.id === "tmp") REV.tmp = g; state.view = "revue"; state.fin = null; state.rev = {id:g.id, ply:ply || 0, line:null}; render(); window.scrollTo(0,0); revRun(g); }
+function renderRevue(){
+  const g = revGame(state.rev.id); if (!g) { state.view = "bilan"; return renderBilan(); }
+  const sub = g.neutral ? g.wn + " contre " + g.bn : fmtDate(g.t) + " · " + (g.c === "w" ? "Blancs" : "Noirs") + (g.me ? " · " + g.me + " contre " + g.op : "");
+  app.innerHTML = `${studyBar("Coup par coup", sub, "Retour au bilan")}
+  <div class="study rv">${boardCol.replace('<div class="board-bar">', '<div class="rv-bar" id="rvBar"><i></i><b></b></div><div class="board-bar">')}
+    <div class="panel"><div class="read"><div id="note"></div></div><div id="controls"></div>${sheetBox}</div></div>`;
+  document.getElementById("back").onclick = () => { REV.tok++; const r = AN.run; openBilan(g.id === "tmp" ? null : g.id); if (!r && !AN.pause) runAnalysis(); };
+  document.getElementById("home-btn").onclick = () => { REV.tok++; goHome(); if (!AN.run && !AN.pause) runAnalysis(); };
+  board.chess = new Chess(); board.orient = g.c; board.userColor = g.c; board.interactive = false; board.onMove = null; board.hint = null; board.arrows = []; board.flash = null;
+  wireBoardBar(); document.getElementById("flip").onclick = () => { board.orient = other(board.orient); revShow(true); };
+  wireSwipe(() => revStep(-1), () => revStep(1));
+  if (keyHandler) document.removeEventListener("keydown", keyHandler);
+  keyHandler = e => { if (state.view !== "revue") return; if (e.key === "ArrowRight") { e.preventDefault(); revStep(1); } if (e.key === "ArrowLeft") { e.preventDefault(); revStep(-1); } if (e.key === "Escape" && state.rev.line) revLine(null); };
+  document.addEventListener("keydown", keyHandler); revShow(true);
+}
+function revStep(d){
+  const s = state.rev, g = revGame(s.id);
+  if (s.line) { const k = s.line.k + d; if (k < 0 || k > s.line.mv.length) return; s.line.k = k; revShow(d < 0); return; }
+  revGo(s.ply + d, d < 0);
+}
+function revGo(ply, silent){ const s = state.rev, g = revGame(s.id); ply = Math.max(0, Math.min(g.mv.length, ply)); if (ply === s.ply && !s.line) return; const next = ply === s.ply + 1 && !s.line; s.ply = ply; s.line = null; revShow(silent || !next); document.querySelector(".read").scrollTop = 0; }
+function revLine(kind){
+  const s = state.rev, g = revGame(s.id), {f, m} = revPrep(g), R = revOf(g), i = s.ply - 1; if (!kind) { s.line = null; return revShow(true); }
+  const from = kind === "best" ? f[i] : f[i+1], pv = R.p[kind === "best" ? i : i + 1].pv, all = playLine(from, pv, 10), S = swing(from, all, all[0].color), p = m[i], v = R.p[kind === "best" ? i : i + 1].v;
+  s.line = {kind, from, gain:S.gain - (kind === "bad" ? (p.captured ? RVAL[p.captured] : 0) + (p.promotion ? RVAL[p.promotion] - 1 : 0) : 0), mv:v >= 9900 ? all : all.slice(0, Math.max(3, Math.min(all.length, S.k || 5))), start:kind === "best" ? i : i + 1, k:1}; revShow(false); document.querySelector(".read").scrollTop = 0;
+}
+function revState(){ const g = revGame(state.rev.id), e = document.getElementById("rvState"), n = revDone(g), t = g.mv.length + 1; if (e) e.textContent = SF.dead ? "Le moteur d'analyse ne démarre pas sur cet appareil." : n < t ? "Analyse : " + n + " sur " + t : ""; }
+const revEval = (v, col) => Math.abs(v) >= 9900 ? "Mat en " + (10000 - Math.abs(v)) + (v > 0 ? "" : " contre " + (col ? "eux" : "toi")) : Math.round(100 * winP(v)) + " %";
+function revShow(silent){
+  const s = state.rev, g = revGame(s.id), {f, m} = revPrep(g), R = revOf(g), W = revWords(g), i = s.ply - 1, L = s.line, note = document.getElementById("note"), ctl = document.getElementById("controls"); if (!note) return;
+  const cur = L ? (L.k ? L.mv[L.k - 1] : null) : i >= 0 ? m[i] : null; board.chess = new Chess(L ? (cur ? cur.fen : L.from) : f[s.ply]); board.last = cur ? {from:cur.from, to:cur.to} : null; board.arrows = []; board.anim = null;
+  const kind = i >= 0 ? revKind(g, i) : null, K = kind && RK[kind], best = i >= 0 && R.p[i] && R.p[i].pv.length ? playLine(f[i], R.p[i].pv, 10) : null, notBest = K && best && best.length && !["best", "seul", "book"].includes(kind) && best[0].san !== g.mv[i];
+  if (!L && notBest) board.arrows = [{from:best[0].from, to:best[0].to, color:"#17924a"}];
+  if (!silent && cur) moveSound(cur);
+  drawBoard(); setTurn();
+  if (!L && K) { const [x, y] = sqXY(m[i].to), d = document.createElement("span"); d.className = "rv-badge rv-" + K.c; d.textContent = K.s; d.setAttribute("aria-hidden", "true"); d.style.left = Math.min(94, (x + .5) * 12.5) + "%"; d.style.top = Math.max(6, (y - .5) * 12.5) + "%"; board.el.appendChild(d); }
+  // barre des chances de gain
+  const bar = document.getElementById("rvBar"), e = L ? null : R.p[s.ply], turn = f[s.ply].split(" ")[1], ev = e ? (turn === g.c ? e.v : -e.v) : null, base = L ? R.p[L.start] : null;
+  if (ev !== null) { bar.classList.remove("wait"); bar.firstElementChild.style.width = Math.round(100 * winP(ev)) + "%"; const mt = Math.abs(ev) >= 9900, n = 10000 - Math.abs(ev);
+    bar.lastElementChild.textContent = (g.neutral ? "Blancs : " : "Toi : ") + (mt ? (n ? (ev > 0 ? "mat en " + n : "mat en " + n + " contre " + (g.neutral ? "eux" : "toi")) : ev > 0 ? "mat donné" : "mat subi") : Math.round(100 * winP(ev)) + " % de chances"); }
+  else if (!L) { bar.classList.add("wait"); bar.lastElementChild.textContent = "Calcul…"; }
+  // texte
+  let h = "", acts = "";
+  if (L) { const lbl = L.mv.map((x, k) => { const n = L.start + k; return `<button class="${k + 1 === L.k ? "cur" : ""}" data-k="${k+1}">${n % 2 === 0 || !k ? plyLabel(n) : ""}${fr(x.san)}</button>`; }).join(" ");
+    const end = L.k === L.mv.length, col = L.mv[0].color, last = L.mv[L.mv.length - 1];
+    h = `<div class="note"><span class="eyebrow">${L.kind === "best" ? "Ce qu'il fallait jouer" : "Ce que ce coup permet"}</span><p class="rv-line">${lbl}</p>${end ? `<p>${last.mate ? "Mat." : base && base.v >= 9900 ? "Le mat suit en quelques coups." : L.gain >= 1 ? "Au bout de cette suite : " + pts(L.gain) + " de plus " + W.to(col) + "." : "La position reste plus agréable " + W.to(col) + " que dans la partie."}</p>` : `<p class="muted">Avance pour dérouler la suite, coup après coup.</p>`}</div>`;
+  } else if (i < 0) h = revSummary(g);
+  else { const p = m[i], bad = REV_BAD.includes(kind), after = R.p[i+1] && R.p[i+1].pv.length ? playLine(p.fen, R.p[i+1].pv, 10) : [], good = K && best && best.length && (kind !== "book" || best[0].san === p.san) ? whyGood(g, f[i], best, R.p[i].v, i, m[i-1], best[0].san === p.san) : [], harm = bad ? whyBad(g, f[i], p, after, -R.p[i+1].v, i, best && best.length ? swing(f[i], best, p.color).gain : 0) : [];
+    const gift = !bad && K ? false : i > 0 && ["gaf", "mat", "err"].includes(revKind(g, i - 1)) && bad && kind !== "imp" && winP(R.p[i].v) >= .5;
+    h = `<div class="note"><div class="rv-h"><span class="mv">${plyLabel(i)} ${fr(g.mv[i])}</span>${K ? `<span class="rv-tag rv-${K.c}">${K.t}</span>` : ""}<span class="muted">${W.who(p.color)}</span></div>
+      ${!K ? `<p class="muted">Stockfish calcule ce coup…</p>` : ""}
+      ${harm.length ? `<p>${esc(harm.join(" "))}</p>` : ""}
+      ${notBest ? `<p>${gift ? "L'autre camp venait de se tromper. " : ""}<b>${bad ? "Il fallait" : "Encore mieux :"} ${fr(best[0].san)}.</b> ${esc(bad || kind === "bon" ? good.join(" ") || (harm.length ? "" : ["err", "gaf", "mat"].includes(kind) ? "Déroule la suite pour voir la différence." : "La différence est fine.") : "La différence est minime.")}</p>` : K && good.length ? `<p>${esc(good.join(" "))}</p>` : K && ["best", "seul"].includes(kind) ? `<p class="muted">Stockfish jouait pareil.</p>` : ""}
+</div>`; 
+    if (bad && (notBest || harm.length)) acts = `<div class="rv-acts">${notBest ? `<button class="btn small" data-line="best">Voir le bon coup</button>` : ""}${after.length && (harm.length > 1 || -R.p[i+1].v <= -9900) ? `<button class="btn small" data-line="bad">Voir la punition</button>` : ""}</div>`; }
+  note.innerHTML = h + `<p class="muted rv-state" id="rvState" role="status"></p>`; revState();
+  // boutons
+  const errs = revErrs(g), full = revDone(g) === R.n, nx = errs.find(x => x > s.ply) || errs[0];
+  ctl.innerHTML = L ? `<div class="rv-nav"><button class="btn" id="rv-b" aria-label="Coup précédent" ${L.k ? "" : "disabled"}>${ICON.back}</button><button class="btn" id="rv-x">Retour à la partie</button><button class="btn primary" id="rv-n" ${L.k < L.mv.length ? "" : "disabled"}>Suivant</button></div>`
+    : `${acts}<div class="rv-nav"><button class="btn" id="rv-b" aria-label="Coup précédent" ${s.ply ? "" : "disabled"}>${ICON.back}</button><button class="btn" id="rv-e" ${nx && (nx !== s.ply) ? "" : "disabled"}>${errs.length || !full ? (nx && nx < s.ply ? "1re erreur" : "Erreur suivante") : "Aucune erreur"}</button><button class="btn primary" id="rv-n" ${s.ply < g.mv.length ? "" : "disabled"}>Suivant</button></div>`;
+  const on = (id, fn) => { const b = document.getElementById(id); if (b) b.onclick = fn; };
+  on("rv-b", () => revStep(-1)); on("rv-n", () => revStep(1)); on("rv-x", () => revLine(null)); on("rv-e", () => revGo(nx));
+  ctl.querySelectorAll("[data-line]").forEach(b => b.onclick = () => revLine(b.dataset.line)); note.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { s.line.k = +b.dataset.k; revShow(true); });
+  drawSheet(g.mv, i, g.neutral ? "" : g.c, true);
+  app.querySelectorAll("#sheet [data-ply], #strip [data-ply]").forEach(b => { const k = revKind(g, +b.dataset.ply - 1); if (k && (REV_BAD.includes(k) || k === "seul")) b.classList.add("rv-m", "rv-" + RK[k].c); b.onclick = () => revGo(+b.dataset.ply); });
+}
+const revErrs = g => g.mv.map((_, i) => i).filter(i => (g.neutral || (i % 2 === 0 ? "w" : "b") === g.c) && REV_BAD.includes(revKind(g, i))).map(i => i + 1);
+function revSummary(g){
+  const n = {w:{}, b:{}}; g.mv.forEach((_, i) => { const k = revKind(g, i), c = i % 2 ? "b" : "w"; if (k) n[c][k] = (n[c][k] || 0) + 1; });
+  const A = g.c, B = other(g.c), sum = (c, ks) => ks.reduce((t, k) => t + (n[c][k] || 0), 0);
+  const rows = [["Meilleurs coups", ["seul", "best"], "good"], ["Bons coups", ["book", "exc", "bon"], "plain"], ["Imprécisions", ["imp"], "mid"], ["Erreurs", ["err"], "warm"], ["Grosses erreurs", ["gaf", "mat"], "bad"]];
+  return `<div class="note"><table class="bil-t rv-sum"><thead><tr><th scope="col"></th><th scope="col">${g.neutral ? "Blancs" : "Toi"}</th><th scope="col">${g.neutral ? "Noirs" : "Lui"}</th></tr></thead><tbody>${rows.map(([t, ks, c]) => `<tr><th scope="row"><i class="rv-dot rv-${c}"></i>${t}</th><td><b>${sum(A, ks)}</b></td><td>${sum(B, ks)}</td></tr>`).join("")}</tbody></table><p class="muted">La flèche verte montre le meilleur coup.</p></div>`;
+}
+
+/* ---------- N'importe quelle partie collée, sans l'ajouter à l'historique ---------- */
+function freeGame(text){
+  const chunk = text.split(/\n\n(?=\[Event )/)[0], tag = n => { const m = chunk.match(new RegExp('\\[' + n + ' "([^"]*)"\\]')); return m ? m[1] : ""; };
+  if (tag("FEN") || /960/.test(tag("Variant"))) return "Cette partie ne commence pas sur la position habituelle : l'appli ne sait pas la lire.";
+  let body = chunk.replace(/^\s*\[.*\]\s*$/gm, "").replace(/\{[^}]*\}/g, " ").replace(/;.*$/gm, " "); for (let k = 0; k < 9 && /\([^()]*\)/.test(body); k++) body = body.replace(/\([^()]*\)/g, " ");
+  const toks = body.replace(/\$\d+/g, " ").replace(/\d+\.(\.\.)?/g, " ").replace(/(^|\s)(1-0|0-1|1\/2-1\/2|\*)(\s[\s\S]*)?$/, "").replace(/[!?]+/g, "").replace(/0-0-0/g, "O-O-O").replace(/0-0/g, "O-O").trim().split(/\s+/).filter(Boolean);
+  const ch = new Chess(), mv = []; for (const t of toks) { const m = ch.move(t); if (!m) return mv.length ? "Le coup « " + t.slice(0, 12) + " » est illisible. Copie le PGN complet." : "Partie illisible. Il faut le PGN ou la liste des coups, pas seulement un lien."; mv.push(m.san); }
+  if (mv.length < 2) return "Partie illisible. Il faut le PGN ou la liste des coups, pas seulement un lien.";
+  if (mv.length > 400) return "Cette partie est trop longue pour être analysée ici.";
+  const w = tag("White"), b = tag("Black"), me = /^jtesson$/i.test(w) ? "w" : /^jtesson$/i.test(b) ? "b" : null;
+  return {id:"tmp", mv, c:me || "w", neutral:!me, wn:w || "Blancs", bn:b || "Noirs", t:Math.round(Date.parse((tag("UTCDate") || tag("Date")).replace(/\./g, "-")) / 1000) || Math.round(Date.now() / 1000), me:+tag(me === "b" ? "BlackElo" : "WhiteElo") || 0, op:+tag(me === "b" ? "WhiteElo" : "BlackElo") || 0};
+}
 const hot = null;
 function boot(d){
   if (d && d.view === "opening" && OPENINGS.some(o => o.id === d.openingId)) { state.view = "opening"; state.openingId = d.openingId; }
