@@ -15,6 +15,7 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
 .hz-pick{display:flex;flex-wrap:wrap;gap:8px}.hz-pick button{min-height:44px;padding:0 14px;border:var(--bw) solid var(--on-block);border-radius:2px;background:transparent;color:inherit;font:600 15px var(--f-body,inherit)}
 .hz-pick button[aria-pressed="true"]{background:var(--on-block);color:var(--block)}
 .hz-go{display:flex;align-items:center;justify-content:space-between;gap:12px 24px}.hz .hz-go .btn.primary{background:var(--rose);color:#000;border-color:var(--rose)}
+.hz .hz-go .btn:not(.primary){background:transparent;color:var(--on-block);border-color:var(--on-block)}
 .hz-due{margin:16px 0 0}
 @media (max-width:760px){.hz-go{flex-direction:column;align-items:stretch}.hz-go .btn{justify-content:space-between}}
 .bil-note{margin-bottom:16px}.bil-sub{font-size:16px;line-height:1.4}.bil-nav{gap:8px;flex-wrap:nowrap}.bil-nav .btn{min-width:48px;font-size:18px}
@@ -31,6 +32,14 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
 .rv .note p{font-size:17px;line-height:1.45;max-width:56ch}.rv .note .rv-state,.rv-state{font-size:14px}.rv-state:empty{display:none}
 .rv-line{display:flex;flex-wrap:wrap;gap:4px}.rv-line button{border:0;background:transparent;font:500 17px var(--f-mono);min-height:44px;padding:0 8px}.rv-line button.cur{background:var(--block);color:var(--on-block);font-weight:700}
 .rv-nav{display:grid;grid-template-columns:56px minmax(0,1fr) minmax(0,1fr);gap:8px}.rv-nav .btn{min-height:52px;padding:0 8px;font-size:16px;line-height:1.15}.rv-nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}
+.pt-s{display:grid;gap:12px;justify-items:start}.pt-l{width:100%;border-top:var(--bw) solid var(--line)}
+.pt{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;text-align:left;padding:14px 0;border:0;border-bottom:1px solid var(--soft);background:transparent;color:inherit}.pt:hover{background:var(--surface-2)}
+.pt-r{width:44px;height:52px;display:grid;place-items:center;font-family:var(--f-display);font-size:28px;line-height:1;border:var(--bw) solid var(--line)}.pt-W{background:var(--rose);color:#0b0b0b;border-color:var(--rose)}.pt-L{background:var(--block);color:var(--on-block)}
+.pt-b{display:grid;gap:3px;min-width:0;font-size:15px;line-height:1.35}.pt-b b{font-size:17px;line-height:1.3}.pt-b .muted{font-size:14px}
+.so{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;padding:16px 0;border-bottom:1px solid var(--soft)}.so-n{display:grid;justify-items:center;align-content:start}.so-n b{font-family:var(--f-display);font-weight:400;font-size:42px;line-height:1.05;color:var(--rose);font-variant-numeric:tabular-nums}.so-n span{font-size:14px;color:var(--muted)}
+.so-b{display:grid;gap:6px;min-width:0;line-height:1.4}.so-b h3{font-size:22px;line-height:1.2}.so-b .muted{font-size:15px}.so-b .row{margin-top:6px}.so-b .linkbtn,.so-k .linkbtn{min-height:44px;font-size:15px;padding:0 6px}.so-ok{color:var(--good);font-weight:700;font-size:15px}
+.so-d summary{cursor:pointer;font-weight:700;font-size:17px;min-height:44px;display:flex;align-items:center}.so-d summary::before{content:"+";font-size:22px;width:24px}.so-d[open] summary::before{content:"−"}.so-k{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--soft)}.fin-x.so-o .fin-n b{font-size:16px}
+.chap.inv.play-card{width:100%}
 .rv-acts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-bottom:8px}.rv-h .muted{font-size:15px}
 .rv-m{box-shadow:inset 0 -4px 0 var(--k)}.rv-dot{display:inline-block;width:12px;height:12px;background:var(--k);margin-right:10px}.rv-sum th,.rv-sum td{padding-top:5px!important;padding-bottom:5px!important;line-height:1.3!important}.rv-sum td:last-child{color:var(--ink);font-size:16px}
 .sync-form textarea{padding:10px 12px;border:var(--bw) solid var(--line);border-radius:2px;background:var(--surface);color:var(--ink);font:500 16px/1.4 var(--f-mono);min-width:0;resize:vertical}
@@ -1206,6 +1215,7 @@ const rec = id => progress.lines[id];
 function status(id){
   const r = rec(id);
   if (!r || !r.b) return {key:"new", label:"Nouvelle"};
+  if (exitDue(id)) return {key:"due", label:"Quittée en partie"};
   if (r.d <= Date.now()) return {key:"due", label: r.e ? "À revoir" : "À réviser"};
   if (r.b >= 4) return {key:"master", label:"Maîtrisée"};
   return {key:"ok", label:"Apprise"};
@@ -1219,8 +1229,8 @@ function grade(id, errors){
   progress.lines[id] = r; persist();
   return r;
 }
-const dueIds = () => ORDER.filter(id => status(id).key === "due").sort((a,b) => rec(a).d - rec(b).d);
-const newIds = () => ORDER.filter(id => status(id).key === "new");
+const dueIds = () => ORDER.filter(id => status(id).key === "due").sort((a,b) => exitDue(b) - exitDue(a) || rec(a).d - rec(b).d);
+const newIds = () => ORDER.filter(id => status(id).key === "new").sort((a,b) => exitCount(b) - exitCount(a));
 const learnedCount = ids => ids.filter(id => rec(id) && rec(id).e === 0).length; // réussie sans faute au dernier passage
 function nextDueText(){
   const future = ORDER.map(rec).filter(r => r && r.b && r.d > Date.now()).map(r => r.d);
@@ -1321,6 +1331,8 @@ function render(){
   else if (state.view === "sync") renderSync();
   else if (state.view === "faibles") renderFaibles();
   else if (state.view === "bilan") renderBilan();
+  else if (state.view === "parties") renderParties();
+  else if (state.view === "sorties") renderSorties();
   else if (state.view === "revue") renderRevue();
   else if (state.view === "opening") renderOpening();
   else if (state.view === "progress") renderProgress();
@@ -1336,8 +1348,8 @@ function renderHome(){
   const total = ORDER.length, learned = learnedCount(ORDER);
   const traps = ORDER.map(id => LINES[id]).filter(l => l.kind === "punir");
   let todayText, todayBtn;
-  if (due.length) { todayText = due.length + (due.length>1?" lignes t'attendent":" ligne t'attend") + " pour la révision du jour."; todayBtn = "Lancer la révision"; }
-  else if (fresh.length) { todayText = "Rien à réviser. Apprends une nouvelle ligne : " + LINES[fresh[0]].name + "."; todayBtn = "Apprendre cette ligne"; }
+  if (due.length) { todayText = due.length + (due.length>1?" lignes t'attendent":" ligne t'attend") + " pour la révision du jour" + (due.some(exitDue) ? ", en commençant par " + (due.filter(exitDue).length > 1 ? "celles que tu as quittées" : "celle que tu as quittée") + " en partie." : "."); todayBtn = "Lancer la révision"; }
+  else if (fresh.length) { todayText = "Rien à réviser. Apprends une nouvelle ligne : " + LINES[fresh[0]].name + "." + (exitCount(fresh[0]) ? " Tu en es sorti " + times(exitCount(fresh[0])) + " en partie." : ""); todayBtn = "Apprendre cette ligne"; }
   else { todayText = "Tout est à jour. " + nextDueText(); todayBtn = ""; }
   const fd = dueList(ecoDue()).map(id => FINX[id]).concat(DYN.filter(x => status(x.key).key === "due")); if (!due.length && fd.length) { todayText = fd.length + (fd.length>1?" exercices t'attendent":" exercice t'attend") + " pour la révision du jour."; todayBtn = "Revoir mes exercices"; }
 
@@ -1379,6 +1391,7 @@ function renderHome(){
 
   <section class="section">
     <div class="sec-head"><h2>Mes ouvertures</h2></div>
+    ${exitsCard()}
     <div class="chapters">
       ${OPENINGS.map(o => { const ids = o.lines.map(l=>l.id); const n = learnedCount(ids); const d = ids.filter(id=>status(id).key==="due").length;
         return `<button class="chap" data-open="${o.id}" aria-label="${esc(o.name)}, ${n} lignes sues sans faute sur ${ids.length}">
@@ -1426,7 +1439,8 @@ function renderHome(){
     if (due.length) startSession(due.slice(0, 8)); else if (fd.length) finSeries(fd.slice(0, 8).map(x => x.id));
     else openStudy(fresh[0], "lesson");
   };
-  document.getElementById("go-play").onclick = openPlay; document.getElementById("go-fin").onclick = openFinales; { const l = document.getElementById("go-bilan"); if (l) l.onclick = () => openBilan(); const w = document.getElementById("go-weak"); if (w) w.onclick = openFaibles; } document.getElementById("go-sync").onclick = () => { state.view = "sync"; render(); window.scrollTo(0,0); };
+  document.getElementById("go-play").onclick = openPlay; document.getElementById("go-fin").onclick = openFinales; { const l = document.getElementById("go-bilan"); if (l) l.onclick = () => openParties(); const w = document.getElementById("go-weak"); if (w) w.onclick = openFaibles; } document.getElementById("go-sync").onclick = () => { state.view = "sync"; render(); window.scrollTo(0,0); };
+  const ge = document.getElementById("go-exits"); if (ge) ge.onclick = openSorties;
   const gp = document.getElementById("go-progress"); if (gp) gp.onclick = () => { state.view = "progress"; render(); window.scrollTo(0,0); };
   app.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { state.view="opening"; state.openingId=b.dataset.open; render(); window.scrollTo(0,0); });
   app.querySelectorAll("[data-tree]").forEach(b => b.onclick = () => openTree(b.dataset.tree));
@@ -1596,10 +1610,10 @@ let timers = [];
 function later(fn, ms){ const t = setTimeout(fn, ms); timers.push(t); }
 function stopTimers(){ timers.forEach(clearTimeout); timers = []; }
 
-function openStudy(lineId, mode){
+function openStudy(lineId, mode, opt){
   const l = LINES[lineId];
   state.view = "study";
-  state.study = {mode, lineId, color:l.color, ply:0, errors:0, hintLevel:0, msgs:[], done:false};
+  state.study = Object.assign({mode, lineId, color:l.color, ply:0, errors:0, hintLevel:0, msgs:[], done:false}, opt);
   render(); window.scrollTo(0,0);
 }
 function openTree(color){
@@ -1621,7 +1635,7 @@ function renderStudy(){
   const title = isTree ? "Partie guidée" : l.name;
   const eyebrow = isTree ? (s.color==="w" ? "Tu joues les Blancs" : "Tu joues les Noirs") : (sessionTxt || l.opening.name + (l.kind==="punir"?" · piège":""));
   const sub = isTree ? eyebrow : (sessionTxt || (s.mode === "drill" ? "Entraînement" : l.kind === "punir" ? "Piège" : l.opening.name));
-  app.innerHTML = `${studyBar(title, sub, state.session || isTree ? "" : "Retour au chapitre")}
+  app.innerHTML = `${studyBar(title, sub, state.session || isTree ? "" : s.exit ? "Retour à mes sorties" : "Retour au chapitre")}
   <div class="study">${boardCol}
     <div class="panel">
       ${isTree ? "" : `<div class="tabs" role="group" aria-label="Mode">
@@ -1633,10 +1647,10 @@ function renderStudy(){
   </div>`;
   document.getElementById("home-btn").onclick = goHome;
   const backBtn = document.getElementById("back");
-  if (backBtn) backBtn.onclick = () => { state.view = "opening"; state.openingId = l.opening.id; state.study = null; render(); window.scrollTo(0,0); };
+  if (backBtn) backBtn.onclick = () => { if (s.exit) return openSorties(); state.view = "opening"; state.openingId = l.opening.id; state.study = null; render(); window.scrollTo(0,0); };
   app.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => {
     if (b.dataset.mode === s.mode) return;
-    state.session = null; openStudy(s.lineId, b.dataset.mode);
+    state.session = null; openStudy(s.lineId, b.dataset.mode, keepExit());
   });
   board.chess = new Chess(); board.orient = s.color; board.userColor = s.color;
   board.last = null; board.hint = null; board.arrows = []; board.flash = null;
@@ -1684,7 +1698,7 @@ function lessonStart(){
     if (e.key === "ArrowLeft") { e.preventDefault(); lessonGo(state.study.ply - 1); }
   };
   document.addEventListener("keydown", keyHandler);
-  lessonGo(0);
+  lessonGo(s.exit ? s.exit.ply : 0);
 }
 // Jouer le coup suivant sur l'échiquier fait aussi avancer la leçon
 function lessonMove(from, to){
@@ -1705,21 +1719,23 @@ function lessonGo(ply){
   board.userColor = board.chess.turn();
   const m = ply > 0 && ply <= N ? l.moves[ply-1] : null;
   board.marks = m ? citedSquares(m.text).filter(q => q !== last.to && q !== last.from) : [];
+  const out = s.exit && ply === s.exit.ply; board.arrows = out ? exitArrows(s.exit) : [];
   drawBoard(); setTurn();
   const mine = m && ((ply-1)%2===0 ? "w" : "b") === l.color;
   const note = document.getElementById("note");
-  if (ply === 0) note.innerHTML = `<div class="step"><h3>L'idée</h3><p>${esc(l.idee)}</p>
+  if (out) note.innerHTML = exitNote(s.exit);
+  else if (ply === 0) note.innerHTML = `<div class="step"><h3>L'idée</h3><p>${esc(l.idee)}</p>
       <p class="muted">${N} coups à découvrir. Touche « Commencer », ou joue directement le coup sur l'échiquier.</p></div>`;
   else if (m) note.innerHTML = `<div class="step"><div class="step-h"><span class="mv">${plyLabel(ply-1)} ${fr(m.san)}</span><span class="who ${mine?"me":""}">${mine ? "Ton coup" : l.color==="w" ? "Les Noirs" : "Les Blancs"}</span></div>
       <p>${markSquares(m.text)}</p></div>`;
   else note.innerHTML = `<div class="step"><h3>À retenir</h3><p>${esc(l.idee)}</p><h3>Et après ?</h3><p>${esc(l.suite)}</p></div>`;
   app.querySelector(".read").scrollTop = 0;
-  const lab = ply === 0 ? "Commencer" : ply < N ? "Suivant" : ply === N ? "À retenir" : "S'entraîner";
+  const lab = out ? "Le coup du carnet" : ply === 0 ? "Commencer" : ply < N ? "Suivant" : ply === N ? "À retenir" : "S'entraîner";
   document.getElementById("controls").innerHTML = `<div class="nav2">
       <button class="btn" id="prev" aria-label="Coup précédent" ${ply===0?"disabled":""}>${ICON.back}</button>
       <button class="btn primary" id="nextStep">${lab}<small>${ply && ply <= N ? ply + " / " + N : ""}</small></button></div>`;
   document.getElementById("prev").onclick = () => lessonGo(ply - 1);
-  document.getElementById("nextStep").onclick = () => ply > N ? openStudy(s.lineId, "drill") : lessonGo(ply + 1);
+  document.getElementById("nextStep").onclick = () => ply > N ? openStudy(s.lineId, "drill", keepExit()) : lessonGo(ply + 1);
   drawSheet(l.moves.map(m=>m.san), Math.min(ply, N) - 1, l.color, true);
   app.querySelectorAll("#sheet [data-ply], #strip [data-ply]").forEach(b => b.onclick = () => lessonGo(+b.dataset.ply));
 }
@@ -1744,7 +1760,8 @@ function drillStart(){
   const s = state.study; const l = LINES[s.lineId];
   board.interactive = true; board.onMove = drillMove;
   s.ply = 0; s.errors = 0; s.hintLevel = 0; s.msgs = []; s.done = false; s.missed = []; s.fix = null; s.fixed = false;
-  drillControls(); drawNote(); drawBoard(); setTurn(); drawSheet([], -1, l.color, false);
+  if (s.exit) { let m = null; for (; s.ply < s.exit.ply; s.ply++) m = board.chess.move(l.moves[s.ply].san); board.last = m ? {from:m.from, to:m.to} : null; s.msgs = [{type:"", who:(s.exit.path.length ? "L'adversaire a joué " + fr(m.san) : "Premier coup"), text:"En partie, tu joues " + fr(s.exit.played) + " ici. Que joue ton carnet ?"}]; }
+  drillControls(); drawNote(); drawBoard(); setTurn(); drawSheet(playedSans(), s.ply - 1, l.color, false);
   drillAdvance();
 }
 function expectedSan(){ const s = state.study, l = LINES[s.lineId]; return l.moves[s.ply] ? l.moves[s.ply].san : null; }
@@ -1834,7 +1851,7 @@ function drillResult(){
   const sess = state.session; const more = sess && sess.idx < sess.ids.length - 1;
   document.getElementById("controls").innerHTML = `
     <div class="result ${perfect?"":"badr"}">
-      <h3>${s.fixed ? "Coups ratés corrigés" : perfect ? "Ligne réussie sans faute" : "Ligne terminée avec " + s.errors + " erreur" + (s.errors>1?"s":"")}</h3>
+      <h3>${s.fixed ? "Coups ratés corrigés" : perfect ? (s.exit ? "Tu restes dans ton carnet" : "Ligne réussie sans faute") : "Ligne terminée avec " + s.errors + " erreur" + (s.errors>1?"s":"")}</h3>
       <p>${s.fixed ? "Refais la ligne entière pour la valider sans faute." : nextTxt} Niveau ${boxes(l.id)}</p>
       ${perfect ? `<p><b>Et après ?</b> ${esc(l.suite)}</p>` : ""}
       <div class="row">
@@ -1846,10 +1863,10 @@ function drillResult(){
       </div>
     </div>`;
   const fx = document.getElementById("fix"); if (fx) fx.onclick = () => { s.fix = [...s.missed]; fixLoad(); };
-  const n = document.getElementById("next"); if (n) n.onclick = () => { sess.idx++; openStudy(sess.ids[sess.idx], "drill"); };
+  const n = document.getElementById("next"); if (n) n.onclick = () => { sess.idx++; openStudy(sess.ids[sess.idx], "drill", sessExit(sess.ids[sess.idx])); };
   const sm = document.getElementById("summary"); if (sm) sm.onclick = showSummary;
-  document.getElementById("again").onclick = () => { if (sess) state.session = null; openStudy(l.id, "drill"); };
-  const ls = document.getElementById("lesson"); if (ls) ls.onclick = () => openStudy(l.id, "lesson");
+  document.getElementById("again").onclick = () => { if (sess) state.session = null; openStudy(l.id, "drill", keepExit()); };
+  const ls = document.getElementById("lesson"); if (ls) ls.onclick = () => openStudy(l.id, "lesson", keepExit());
 }
 function showSummary(){
   const sess = state.session; const ok = sess.results.filter(r => r.errors === 0).length;
@@ -2024,7 +2041,7 @@ function startAnalysis(){
     for (; i < end; i++) analysis.set(todo[i].id, analyzeGame(todo[i], 44));
     if (i < todo.length) { setTimeout(step, 0); return; }
     analysing = false;
-    if (state.view === "progress") render();
+    if (["progress", "home", "sorties"].includes(state.view)) { const y = scrollY; render(); window.scrollTo(0, y); }
   })();
 }
 
@@ -3281,7 +3298,7 @@ async function runAnalysis1(){
     if (n === 1 || n % 5 === 0) { buildDyn(); redrawWeak(); } if (n % 20 === 0) await syncAn(true); }
   AN.run = false; buildDyn(); if (n) await syncAn(true); redrawWeak(); anShow();
 }
-function redrawWeak(){ if (["faibles", "home", "bilan"].includes(state.view) && !(document.activeElement && document.activeElement.id === "pgn-text")) { const y = scrollY; render(); window.scrollTo(0, y); } }
+function redrawWeak(){ if (["faibles", "home", "bilan", "parties", "sorties"].includes(state.view) && !(document.activeElement && document.activeElement.id === "pgn-text")) { const y = scrollY; render(); window.scrollTo(0, y); } }
 
 /* Exercices tirés des erreurs */
 // Positions tirées au sort : [position, but (w gagner, d nulle), étapes "bons coups|coups possibles|réponse"]
@@ -3609,14 +3626,12 @@ function bilanCard(){
   if (store.status !== "ready" || !store.games.length) return "";
   const g = lastGame(); if (!g) return ""; const ok = isDone(g);
   return `<button class="chap play-card" id="go-bilan"><span class="weak-n bil-${g.r}">${g.r === "W" ? "1" : g.r === "L" ? "0" : "½"}</span>
-    <span class="chap-body"><span class="eyebrow">Ma dernière partie · ${fmtDate(g.t)}</span><h3>${ok ? esc(headline(g, statsOf(g))) : "Analyse en cours"}</h3><span class="muted" style="font-size:13px">${g.me} contre ${g.op}</span></span><span class="arrow" aria-hidden="true">→</span></button>`;
+    <span class="chap-body"><span class="eyebrow">Mes dernières parties</span><h3>${ok ? esc(headline(g, statsOf(g))) : "Analyse en cours"}</h3><span class="muted" style="font-size:13px">Dernière : ${fmtDate(g.t)}, ${g.me} contre ${g.op}</span></span><span class="arrow" aria-hidden="true">→</span></button>`;
 }
 function renderBilan(){
   const all = played(), g = all.find(x => x.id === bilanUI.id) || all[all.length - 1];
-  const paste = `<section class="section"><div class="sec-head"><h2>Analyser une partie</h2></div><p>Sur Android, exporte le PGN et partage-le vers « Échecs ». Sinon, colle-le ici. Une partie d'une autre cadence ou d'un autre joueur est analysée aussi, sans entrer dans ton historique.</p>
-    <form id="pgn-form" class="sync-form"><label class="eyebrow" for="pgn-text">PGN de la partie</label><textarea id="pgn-text" rows="4" spellcheck="false" required></textarea><button class="btn primary go" type="submit">Analyser</button></form><p id="pgn-msg" role="status">${esc(bilanUI.msg)}</p></section>`;
-  const top = `${bilanUI.note ? `<div class="note bad bil-note" role="status"><p><b>Partie partagée non lue.</b> ${esc(bilanUI.note)}</p></div>` : ""}<div class="backbar"><button class="btn small primary" id="back">Accueil</button>${g ? `<span class="row bil-nav"><button class="btn small" id="b-prev" ${all.indexOf(g) > 0 ? "" : "disabled"} aria-label="Partie précédente">←</button><button class="btn small" id="b-next" ${all.indexOf(g) < all.length - 1 ? "" : "disabled"} aria-label="Partie suivante">→</button></span>` : ""}</div>`;
-  if (!g) { app.innerHTML = top + `<header class="brand"><h1>Dernière partie</h1></header><p>${store.status === "ready" ? "Aucune partie pour l'instant." : "Chargement de tes parties…"}</p>` + paste; wireBilan(null, all); return; }
+  const top = `${bilanUI.note ? `<div class="note bad bil-note" role="status"><p><b>Partie partagée non lue.</b> ${esc(bilanUI.note)}</p></div>` : ""}<div class="backbar"><span class="row bil-nav"><button class="btn small primary" id="back">Accueil</button><button class="btn small" id="b-list">Mes parties</button></span>${g ? `<span class="row bil-nav"><button class="btn small" id="b-prev" ${all.indexOf(g) > 0 ? "" : "disabled"} aria-label="Partie précédente">←</button><button class="btn small" id="b-next" ${all.indexOf(g) < all.length - 1 ? "" : "disabled"} aria-label="Partie suivante">→</button></span>` : ""}</div>`;
+  if (!g) { app.innerHTML = top + `<header class="brand"><h1>Dernière partie</h1></header><p>${store.status === "ready" ? "Aucune partie pour l'instant." : "Chargement de tes parties…"}</p>`; wireBilan(null, all); return; }
   const isLast = g === all[all.length - 1], ok = isDone(g);
   const head = `<header class="brand"><span class="eyebrow">${isLast ? "Ma dernière partie" : "Partie n° " + (all.indexOf(g) + 1)} · ${fmtDate(g.t)}</span><h1>${g.r === "W" ? "Victoire" : g.r === "L" ? "Défaite" : "Nulle"}</h1></header>
     <p class="bil-sub">${g.c === "w" ? "Blancs" : "Noirs"}, ${g.me} contre ${g.op} · ${WHY[g.why] || g.why} · ${Math.ceil(g.mv.length / 2)} coups${g.eco ? " · " + esc(g.eco) : ""}</p>`;
@@ -3632,24 +3647,17 @@ function renderBilan(){
       <p class="muted">${n >= 8 ? "Moyenne de tes " + n + " parties d'avant." : "Il faut 8 parties analysées avant celle-ci pour comparer."}</p></section>
     <section class="section"><div class="rules">
       ${s.gift ? `<div class="rule"><b>Cadeaux pris : ${s.took} sur ${s.gift}</b><span class="muted">${s.missed.length ? "L'adversaire s'est trompé et tu ne l'as pas puni au coup " + s.missed.slice(0, 3).map(i => (i >> 1) + 1).join(", ") + "." : "Tu as puni toutes ses grosses erreurs."}</span></div>` : ""}
-      <div class="rule"><b>Ouverture</b><span class="muted">${book}</span></div>
+      <div class="rule"><b>Ouverture</b><span class="muted">${book}</span>${dev.dev.who === "me" ? `<button class="linkbtn" id="b-exit" style="align-self:flex-start;min-height:44px;font-size:16px">Leçon à cet endroit</button>` : ""}</div>
       <div class="rule"><b>Roque</b><span class="muted">${s.castle ? "Au " + (s.castle === 1 ? "1er" : s.castle + "e") + " coup." : "Tu n'as pas roqué."}</span></div></div></section>`; }
-  const M = METRICS[bilanUI.metric];
-  const prog = `<section class="fin-g bil-p"><div class="fin-h"><div><h2>Mes progrès</h2><p>${progressText(M)}</p></div></div><div>
-    <div class="tabs" role="group" aria-label="Mesure">${Object.keys(METRICS).map(k => `<button data-metric="${k}" aria-pressed="${k === bilanUI.metric}">${METRICS[k].t}</button>`).join("")}</div>
-    ${progressChart()}<p class="muted">${M.u} Une barre pour 10 parties, la plus récente à droite.</p></div></section>`;
-  app.innerHTML = top + head + body + prog + paste + `<p class="foot">Calculs faits sur ton appareil avec Stockfish. La précision est une estimation, elle peut différer de celle de chess.com.</p>`;
+  app.innerHTML = top + head + body + `<p class="foot">Calculs faits sur ton appareil avec Stockfish. La précision est une estimation, elle peut différer de celle de chess.com.</p>`;
   wireBilan(g, all);
 }
 function wireBilan(g, all){
   const on = (id, f) => { const b = document.getElementById(id); if (b) b.onclick = f; };
-  on("back", goHome); const go = d => openBilan(all[all.indexOf(g) + d].id); on("b-prev", () => go(-1)); on("b-next", () => go(1)); on("b-run", () => bilanRun(g)); on("b-rev", () => openRevue(g, 0));
+  on("back", goHome); on("b-list", () => openParties(true)); const go = d => openBilan(all[all.indexOf(g) + d].id); on("b-prev", () => go(-1)); on("b-next", () => go(1)); on("b-run", () => bilanRun(g)); on("b-rev", () => openRevue(g, 0)); on("b-exit", () => { const d = (analysis.get(g.id) || analyzeGame(g, 44)).dev, e = exitsAll().me.find(e => e.games.includes(g)) || {c:g.c, path:g.mv.slice(0, d.ply), ply:d.ply, played:d.played, exp:d.exp, line:d.line, games:[g], cost:null}; state.session = null; openStudy(d.line, "lesson", {exit:e}); });
   if (g && isDone(g)) { const el = document.getElementById("wc"); if (el) winChart(el, g, turning(g));
     on("b-replay", () => { const ids = AN.all[g.id].m.filter(m => m[3] >= -250).slice(0, 8).map(m => bilanEx(g, m).id); finSeries(ids); state.fin.from = "bilan"; state.fin.gid = g.id; });
     app.querySelectorAll(".bil-x").forEach(b => b.onclick = () => bilanSee(g, +b.dataset.ply + 1)); }
-  app.querySelectorAll("[data-metric]").forEach(b => b.onclick = () => { bilanUI.metric = b.dataset.metric; const y = scrollY; render(); window.scrollTo(0, y); });
-  const f = document.getElementById("pgn-form"); if (f) f.onsubmit = async e => { e.preventDefault(); const m = document.getElementById("pgn-msg"), say = t => { bilanUI.msg = t; m.textContent = t; };
-    const no = await bilanImport(document.getElementById("pgn-text").value); if (no) say(no); };
   if (g && !isDone(g) && !bilanUI.busy && !SF.dead) bilanRun(g);
 }
 // Enregistre un PGN collé ou partagé et ouvre son bilan. Renvoie un message en cas de refus.
@@ -3676,10 +3684,44 @@ async function bilanRun(g){
   const was = AN.run; AN.stop = true; while (AN.run) await new Promise(r => setTimeout(r, 60)); AN.stop = false;
   let r = null; try { r = await analyseGame(g); } catch(e){ console.error("bilan", e); }
   if (r) { AN.all[g.id] = r; saveAn(); buildDyn(); } bilanUI.busy = null;
-  if (state.view === "bilan" || state.view === "home") { const y = scrollY; render(); window.scrollTo(0, y); }
+  if (["bilan", "home", "parties"].includes(state.view)) { const y = scrollY; render(); window.scrollTo(0, y); }
   if (r) { if (was && !AN.pause) runAnalysis(); else syncAn(true); }
 }
 
+
+/* ---------- Mes dernières parties : la liste, un bilan résumé par partie ---------- */
+const listUI = {f:"all", n:15, y:0};
+function openParties(back){ state.view = "parties"; state.fin = null; if (!back) { listUI.y = 0; listUI.n = 15; listUI.f = "all"; } render(); window.scrollTo(0, listUI.y); }
+function partyRow(g){
+  const ok = isDone(g), s = ok ? statsOf(g) : null, res = g.r === "W" ? "Victoire" : g.r === "L" ? "Défaite" : "Nulle";
+  const facts = s ? [s.prec === null ? "" : "Précision " + s.prec + "\u00a0%", s.err ? s.err + " grosse" + (s.err > 1 ? "s" : "") + " erreur" + (s.err > 1 ? "s" : "") : "Aucune grosse erreur"].filter(Boolean).join(" · ") : bilanUI.busy === g.id ? "Analyse en cours…" : "Pas encore analysée : ouvre-la pour lancer l'analyse.";
+  return `<button class="pt" data-game="${esc(g.id)}"><span class="pt-r pt-${g.r}" aria-hidden="true">${g.r === "W" ? "1" : g.r === "L" ? "0" : "½"}</span>
+    <span class="pt-b"><span class="muted">${res} · ${fmtDate(g.t)} · ${g.c === "w" ? "Blancs" : "Noirs"} · ${g.me} contre ${g.op}</span>${ok ? `<b>${esc(headline(g, s))}</b>` : ""}<span class="${ok ? "" : "muted"}">${facts}</span></span><span class="arrow" aria-hidden="true">→</span></button>`;
+}
+function renderParties(){
+  const paste = `<section class="section"><div class="sec-head"><h2>Analyser une partie</h2></div><p>Sur Android, exporte le PGN et partage-le vers « Échecs ». Sinon, colle-le ici. Une partie d'une autre cadence ou d'un autre joueur est analysée aussi, sans entrer dans ton historique.</p>
+    <form id="pgn-form" class="sync-form"><label class="eyebrow" for="pgn-text">PGN de la partie</label><textarea id="pgn-text" rows="4" spellcheck="false" required></textarea><button class="btn primary go" type="submit">Analyser</button></form><p id="pgn-msg" role="status">${esc(bilanUI.msg)}</p></section>`;
+  const M = METRICS[bilanUI.metric];
+  const prog = `<section class="fin-g bil-p"><div class="fin-h"><div><h2>Mes progrès</h2><p>${progressText(M)}</p></div></div><div>
+    <div class="tabs" role="group" aria-label="Mesure">${Object.keys(METRICS).map(k => `<button data-metric="${k}" aria-pressed="${k === bilanUI.metric}">${METRICS[k].t}</button>`).join("")}</div>
+    ${progressChart()}<p class="muted">${M.u} Une barre pour 10 parties, la plus récente à droite.</p></div></section>`;
+
+  const all = played().reverse(), list = listUI.f === "all" ? all : all.filter(g => g.r === listUI.f), F = {all:"Toutes", W:"Victoires", L:"Défaites"}, more = list.length - listUI.n;
+  app.innerHTML = `<div class="backbar"><button class="btn small primary" id="back">Accueil</button><span class="eyebrow muted">${all.length} parties</span></div>
+  <header class="brand"><h1>Mes dernières parties</h1></header>
+  ${AN.run || AN.pause || SF.dead ? `<p class="an-state muted">${esc(anText())}</p>` : ""}
+  ${!all.length ? `<p>${store.status === "ready" ? "Aucune partie pour l'instant." : "Chargement de tes parties…"}</p>` : `<section class="pt-s"><div class="tabs" role="group" aria-label="Filtrer">${Object.keys(F).map(k => `<button data-f="${k}" aria-pressed="${k === listUI.f}">${F[k]}</button>`).join("")}</div>
+    <div class="pt-l">${list.slice(0, listUI.n).map(partyRow).join("") || `<p class="muted">Aucune partie ici.</p>`}</div>${more > 0 ? `<button class="btn" id="pt-more">Voir ${Math.min(15, more)} parties de plus</button>` : ""}</section>`}
+  ${paste}${all.length ? prog : ""}<p class="foot">Calculs faits sur ton appareil avec Stockfish. La précision est une estimation, elle peut différer de celle de chess.com.</p>`;
+  document.getElementById("back").onclick = goHome;
+  const again = () => { const y = scrollY; render(); window.scrollTo(0, y); };
+  app.querySelectorAll("[data-game]").forEach(b => b.onclick = () => { listUI.y = scrollY; openBilan(b.dataset.game); });
+  app.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { listUI.f = b.dataset.f; listUI.n = 15; again(); });
+  const m = document.getElementById("pt-more"); if (m) m.onclick = () => { listUI.n += 15; again(); };
+  app.querySelectorAll("[data-metric]").forEach(b => b.onclick = () => { bilanUI.metric = b.dataset.metric; const y = scrollY; render(); window.scrollTo(0, y); });
+  const f = document.getElementById("pgn-form"); if (f) f.onsubmit = async e => { e.preventDefault(); const m = document.getElementById("pgn-msg"), say = t => { bilanUI.msg = t; m.textContent = t; };
+    const no = await bilanImport(document.getElementById("pgn-text").value); if (no) say(no); };
+}
 /* ====================================================================
    REVUE COUP PAR COUP : une note pour chaque coup, le meilleur coup en
    flèche, pourquoi, et les suites à dérouler sur l'échiquier
@@ -3841,10 +3883,10 @@ function openRevue(g, ply){ if (g.id === "tmp") REV.tmp = g; state.view = "revue
 function renderRevue(){
   const g = revGame(state.rev.id); if (!g) { state.view = "bilan"; return renderBilan(); }
   const sub = g.neutral ? g.wn + " contre " + g.bn : fmtDate(g.t) + " · " + (g.c === "w" ? "Blancs" : "Noirs") + (g.me ? " · " + g.me + " contre " + g.op : "");
-  app.innerHTML = `${studyBar("Coup par coup", sub, "Retour au bilan")}
+  app.innerHTML = `${studyBar("Coup par coup", sub, "Retour")}
   <div class="study rv">${boardCol.replace('<div class="board-bar">', '<div class="rv-bar" id="rvBar"><i></i><b></b></div><div class="board-bar">')}
     <div class="panel"><div class="read"><div id="note"></div></div><div id="controls"></div>${sheetBox}</div></div>`;
-  document.getElementById("back").onclick = () => { REV.tok++; const r = AN.run; openBilan(g.id === "tmp" ? null : g.id); if (!r && !AN.pause) runAnalysis(); };
+  document.getElementById("back").onclick = () => { REV.tok++; const r = AN.run; state.rev.from === "sorties" ? openSorties() : g.id === "tmp" ? openParties(true) : openBilan(g.id); if (!r && !AN.pause) runAnalysis(); };
   document.getElementById("home-btn").onclick = () => { REV.tok++; goHome(); if (!AN.run && !AN.pause) runAnalysis(); };
   board.chess = new Chess(); board.orient = g.c; board.userColor = g.c; board.interactive = false; board.onMove = null; board.hint = null; board.arrows = []; board.flash = null;
   wireBoardBar(); document.getElementById("flip").onclick = () => { board.orient = other(board.orient); revShow(true); };
@@ -3923,6 +3965,69 @@ function freeGame(text){
   if (mv.length > 400) return "Cette partie est trop longue pour être analysée ici.";
   const w = tag("White"), b = tag("Black"), me = /^jtesson$/i.test(w) ? "w" : /^jtesson$/i.test(b) ? "b" : null;
   return {id:"tmp", mv, c:me || "w", neutral:!me, wn:w || "Blancs", bn:b || "Noirs", t:Math.round(Date.parse((tag("UTCDate") || tag("Date")).replace(/\./g, "-")) / 1000) || Math.round(Date.now() / 1000), me:+tag(me === "b" ? "BlackElo" : "WhiteElo") || 0, op:+tag(me === "b" ? "WhiteElo" : "BlackElo") || 0};
+}
+/* ====================================================================
+   SORTIES DE CARNET : les endroits où je quitte mon répertoire en partie.
+   Les leçons et l'entraînement commencent à ces endroits.
+   ==================================================================== */
+const EX_N = 60; let exMemo = null;
+const devOf = g => (analysis.get(g.id) || {}).dev;
+const exId = e => "so-" + e.c + "-" + (e.path.join("") + "-" + e.played).replace(/[^\w-]/g, "");
+const exOff = e => !!(rec(e.id) && rec(e.id).off);
+function exitsAll(){ // { me:[groupes], opp:[parties], n }
+  const k = analysis.size + ":" + store.games.length + ":" + Object.values(AN.all).reduce((n, a) => n + (a.v || 0), 0); if (exMemo && exMemo.k === k) return exMemo;
+  const G = store.games.filter(g => g.mv.length > 7 && devOf(g)).sort((a,b) => a.t - b.t), last = G.slice(-EX_N), by = {};
+  last.forEach(g => { const d = devOf(g); if (d.who !== "me") return; const path = g.mv.slice(0, d.ply), q = g.c + "|" + path.join(" ") + "|" + d.played; (by[q] = by[q] || {c:g.c, path, ply:d.ply, played:d.played, exp:d.exp, line:d.line, games:[]}).games.push(g); });
+  const me = Object.values(by).map(e => { e.id = exId(e); e.last = e.games[e.games.length - 1].t; const v = e.games.map(g => { const E = isDone(g) && evs(AN.all[g.id]); return E && E.length > e.ply + 1 ? E[e.ply] - E[e.ply + 1] : null; }).filter(x => x !== null); e.cost = mean(v); return e; })
+    .sort((a, b) => b.games.length - a.games.length || b.last - a.last);
+  const opp = last.filter(g => devOf(g).who === "opp").reverse(), cnt = l => l.filter(g => devOf(g).who === "me").length;
+  return exMemo = {k, me, opp, n:last.length, now:G.length >= 20 ? cnt(G.slice(-20)) : null, old:G.length >= 40 ? cnt(G.slice(-40, -20)) : null};
+}
+const exitsOn = () => exitsAll().me.filter(e => !exOff(e));
+// Une ligne quittée en partie depuis sa dernière révision redevient à réviser
+const lineExits = id => store.games.length ? exitsOn().filter(e => e.line === id) : [];
+const exitDue = id => { if (!LINES[id]) return false; const r = rec(id); return lineExits(id).some(e => e.last * 1000 > (r && r.last || 0)); };
+const exitCount = id => lineExits(id).reduce((n, e) => n + e.games.length, 0);
+const times = n => n === 1 ? "1 fois" : n + " fois";
+const exitVerdict = e => e.cost === null ? "" : e.cost >= 10 ? "Ce coup te coûte cher : environ " + Math.round(e.cost) + " points de chances de gain." : e.cost >= 4 ? "Ce coup est un peu moins bon." : "Ton coup n'est pas mauvais, mais tu quittes la suite que tu connais.";
+const exitPath = e => e.path.length ? "Après " + movesFr(e.path) : "Au premier coup";
+const openSorties = () => { state.view = "sorties"; state.session = null; state.study = null; render(); window.scrollTo(0,0); };
+const keepExit = () => state.study && state.study.exit ? {exit:state.study.exit} : undefined;
+const sessExit = id => state.session && state.session.exits ? {exit:state.session.exits[id]} : undefined;
+function trainExits(list){ // une ligne par sortie, en partant de l'endroit quitté
+  const m = {}; list.forEach(e => { if (!m[e.line]) m[e.line] = e; }); const ids = Object.keys(m).slice(0, 6); if (!ids.length) return;
+  state.session = {ids, idx:0, results:[], exits:m}; openStudy(ids[0], "drill", {exit:m[ids[0]]});
+}
+function exitsCard(){
+  if (store.status !== "ready" || !store.games.length) return ""; const X = exitsAll(), top = exitsOn()[0]; if (!top) return "";
+  const n = X.me.reduce((s, e) => s + e.games.length, 0);
+  return `<button class="chap inv play-card" id="go-exits"><span class="tile ${top.c}" aria-hidden="true">${pieceImg(top.c, "p")}</span><span class="chap-body"><span class="eyebrow">Mes sorties de carnet</span><h3>Tu sors le premier dans ${n} partie${n > 1 ? "s" : ""} sur ${X.n}</h3><span class="muted" style="font-size:14px">Le plus souvent : ${plyLabel(top.ply)}${fr(top.played)} au lieu de ${top.exp.map(fr).join(" ou ")}, ${times(top.games.length)}</span></span><span class="arrow" aria-hidden="true">→</span></button>`;
+}
+function exitNote(e, extra){ // affichée dans la leçon, juste avant le coup du carnet
+  return `<div class="step"><h3>C'est ici que tu sors</h3><p>En partie, tu as joué <b>${plyLabel(e.ply)}${fr(e.played)}</b> ${times(e.games.length)} (flèche rose). Ton carnet joue <b>${e.exp.map(fr).join(" ou ")}</b> (flèche noire).</p><p class="muted">${exitVerdict(e)}</p></div>`;
+}
+function exitArrows(e){
+  const c = new Chess(); e.path.forEach(m => c.move(m)); const out = []; for (const [s, col] of [[e.played, "#e8436b"], [LINES[e.line].moves[e.ply].san, "#000"]]) { const m = c.move(s); if (m) { out.push({from:m.from, to:m.to, color:col}); c.undo(); } } return out;
+}
+function renderSorties(){
+  const X = exitsAll(), on = X.me.filter(e => !exOff(e)), off = X.me.filter(exOff), often = on.filter(e => e.games.length > 1), once = on.filter(e => e.games.length === 1), n = X.me.reduce((s, e) => s + e.games.length, 0);
+  const row = e => { const w = e.games.filter(g => g.r === "W").length, seen = (rec(e.line) || {}).e === 0 && !lineExits(e.line).some(x => x.id === e.id && e.last * 1000 > ((rec(e.line) || {}).last || 0));
+    return `<div class="so"><div class="so-n"><b>${e.games.length}</b><span>fois</span></div><div class="so-b"><p class="muted">${e.c === "w" ? "Blancs" : "Noirs"} · ${exitPath(e)}</p>
+      <h3>Tu joues ${fr(e.played)}, ton carnet ${e.exp.map(fr).join(" ou ")}</h3><p>${w} gagnée${w > 1 ? "s" : ""} sur ${e.games.length}. ${exitVerdict(e)}</p>${seen ? `<p class="so-ok">Réussie sans faute depuis ta dernière sortie</p>` : ""}
+      <div class="row"><button class="btn small primary" data-les="${e.id}">Leçon</button><button class="btn small" data-dr="${e.id}">S'entraîner</button><button class="linkbtn" data-off="${e.id}">Je garde mon coup</button></div></div></div>`; };
+  app.innerHTML = `<div class="backbar"><button class="btn small primary" id="back">Accueil</button><span class="eyebrow muted">${X.n} dernières parties</span></div>
+  <header class="brand"><h1>Mes sorties de carnet</h1></header>
+  ${!X.n ? "<p>Chargement de tes parties…</p>" : `<section class="hz"><h2>Tu quittes ton carnet le premier dans ${n} partie${n > 1 ? "s" : ""} sur ${X.n}</h2>${X.old === null ? "" : `<p>${X.now} sur les 20 dernières, contre ${X.old} sur les 20 d'avant.</p>`}
+    ${on.length ? `<div class="hz-go"><button class="btn primary go" id="so-go">M'entraîner sur mes sorties</button></div>` : ""}</section>
+  ${often.length ? `<section class="section"><div class="sec-head"><h2>Tes habitudes</h2></div><div>${often.map(row).join("")}</div></section>` : ""}
+  ${once.length ? `<section class="section"><details class="so-d"${often.length ? "" : " open"}><summary>Vues une seule fois (${once.length})</summary>${once.map(row).join("")}</details></section>` : ""}
+  ${off.length ? `<section class="section"><details class="so-d"><summary>Coups que tu gardes (${off.length})</summary>${off.map(e => `<div class="so-k"><p><b>${plyLabel(e.ply)}${fr(e.played)}</b> <span class="muted">${exitPath(e).toLowerCase()}</span></p><button class="linkbtn" data-off="${e.id}">Travailler à nouveau</button></div>`).join("")}</details></section>` : ""}
+  ${X.opp.length ? `<section class="section"><div class="sec-head"><h2>Quand il sort le premier</h2></div><p class="muted">Ton carnet n'a pas de réponse à ces coups. La revue te montre la meilleure.</p><div class="fin-list">${X.opp.slice(0, 5).map(g => { const p = devOf(g).ply; return `<button class="fin-x so-o" data-opp="${esc(g.id)}"><span class="tile-s ${g.c}" aria-hidden="true">${pieceImg(g.c, "k")}</span><span class="fin-n"><b>Il joue ${plyLabel(p)}${fr(g.mv[p])}</b><span class="muted">${p ? "Après " + movesFr(g.mv, p) + " · " : ""}${fmtDate(g.t)}</span></span><span class="arrow" aria-hidden="true">→</span></button>`; }).join("")}</div></section>` : ""}`}`;
+  document.getElementById("back").onclick = goHome; const by = id => X.me.find(e => e.id === id), each = (a, f) => app.querySelectorAll("[data-" + a + "]").forEach(b => b.onclick = () => f(b.dataset[a]));
+  const go = document.getElementById("so-go"); if (go) go.onclick = () => trainExits(on);
+  each("les", id => { state.session = null; openStudy(by(id).line, "lesson", {exit:by(id)}); }); each("dr", id => trainExits([by(id)]));
+  each("off", id => { const e = by(id); progress.lines[id] = {b:0, d:0, n:0, last:Date.now(), off:exOff(e) ? 0 : 1}; persist(); const y = scrollY; render(); window.scrollTo(0, y); });
+  each("opp", id => { openRevue(store.games.find(g => g.id === id), devOf(store.games.find(g => g.id === id)).ply + 1); state.rev.from = "sorties"; });
 }
 const hot = null;
 function boot(d){

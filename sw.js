@@ -1,5 +1,5 @@
 // Carnet d'échecs : fonctionne hors ligne, prend la dernière version dès qu'il y a du réseau
-const CACHE = "carnet-echecs-9de22be8";
+const CACHE = "carnet-echecs-8d74f8ea";
 const FILES = ["./", "manifest.webmanifest", "chess.js", "icon-192.png", "icon-512.png", "fonts/anton.woff2", "fonts/archivo.woff2", "fonts/jetbrains-500.woff2", "fonts/jetbrains-700.woff2"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache:"reload"}))))); self.skipWaiting(); });
 self.addEventListener("activate", e => e.waitUntil((async () => { for (const k of await caches.keys()) if (/^(carnet-echecs-|pg-)/.test(k) && k !== CACHE) await caches.delete(k); await self.clients.claim(); })()));
