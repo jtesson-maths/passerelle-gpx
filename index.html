@@ -3602,6 +3602,28 @@ function winChart(el, g, marks){
 }
 const bilanSee = (g, ply) => openRevue(g, ply);
 
+/* Avant / depuis l'outil : premiers entraînements dans la nuit du 26 au 27 décembre 2026 */
+const START = 1798329600, SINCE_MIN = 10;
+function sinceRows(){
+  const G = played(), old = G.filter(g => g.t < START).slice(-40), now = G.filter(g => g.t >= START), A = l => l.filter(isDone).map(statsOf), ao = A(old), an = A(now), rows = [], ok = now.length >= SINCE_MIN && an.length >= SINCE_MIN;
+  const add = (t, x, y, gap, up, f) => { const d = x === null || y === null ? null : up ? y - x : x - y; rows.push({t, a:x === null ? "–" : f(x), b:y === null ? "–" : f(y), k:!ok || d === null ? "" : d >= gap ? "up" : d <= -gap ? "down" : "same"}); };
+  const pc = v => Math.round(v) + "\u00a0%", d1 = v => dec(v, 1), pts = l => l.length ? 100 * l.reduce((n, g) => n + (g.r === "W" ? 1 : g.r === "L" ? 0 : .5), 0) / l.length : null;
+  const out = l => { const x = l.filter(devOf); return x.length ? 100 * x.filter(g => devOf(g).who === "me").length / x.length : null; };
+  if (old.length && now.length) add("Elo", old[old.length - 1].me, now[now.length - 1].me, 15, 1, v => v);
+  add("Points marqués", pts(old), pts(now), 8, 1, pc);
+  for (const k of ["err", "piece", "prec", "took"]) { const M = METRICS[k]; add(M.t, ao.length ? metricOf(M, ao) : null, an.length ? metricOf(M, an) : null, M.gap, M.up, M.p ? pc : d1); }
+  add("Sorties de carnet", out(old), out(now), 12, 0, pc);
+  return {rows, old:old.length, now:now.length, wait:now.length - an.length + old.length - ao.length, ok};
+}
+function sinceBox(){
+  const S = sinceRows(); if (!S.old) return "";
+  const up = S.rows.filter(x => x.k === "up").length, dn = S.rows.filter(x => x.k === "down").length, left = SINCE_MIN - S.now, p = n => n + " partie" + (n > 1 ? "s" : "");
+  const say = !S.now ? "Joue une partie en 10 minutes : la comparaison commencera là." : !S.ok ? (left > 0 ? "Encore " + p(left) + " avant un verdict : d'ici là, une seule partie peut tout changer." : "Analyse en cours, le verdict arrive.") : (up - dn > 1 ? "Tu progresses" : dn - up > 1 ? "Pas encore de progrès" : "C'est plutôt stable") + " : " + up + " mesure" + (up > 1 ? "s" : "") + " en hausse, " + dn + " en baisse." + (S.now < 20 ? " À confirmer avec 20 parties." : "");
+  return `<section class="fin-g bil-p"><div class="fin-h"><div><h2>Depuis le 27 décembre</h2><p>${say}</p></div></div><div>
+    ${S.now ? `<table class="bil-t"><thead><tr><th scope="col"></th><th scope="col">Avant</th><th scope="col">Depuis</th><th scope="col"></th></tr></thead><tbody>${S.rows.map(x => `<tr><th scope="row">${x.t}</th><td>${x.a}</td><td><b>${x.b}</b></td><td class="bil-${x.k}">${x.k === "up" ? "↑ Mieux" : x.k === "down" ? "↓ Moins bien" : x.k === "same" ? "= Pareil" : ""}</td></tr>`).join("")}</tbody></table>` : ""}
+    <p class="muted">Avant : tes ${p(S.old)} précédentes. Depuis : ${p(S.now)}. Le 27 décembre, tu as commencé à t'entraîner avec le carnet.${S.wait ? " Encore " + p(S.wait) + " à analyser." : ""}</p></div></section>`;
+}
+
 /* Progrès : une barre par groupe de 10 parties */
 const METRICS = {
   err:{t:"Grosses erreurs", u:"Nombre moyen par partie.", d:1, f:s => s.err, gap:.4}, piece:{t:"Pièces données", u:"Nombre moyen par partie.", d:1, f:s => s.piece, gap:.25},
@@ -3712,7 +3734,7 @@ function renderParties(){
   ${AN.run || AN.pause || SF.dead ? `<p class="an-state muted">${esc(anText())}</p>` : ""}
   ${!all.length ? `<p>${store.status === "ready" ? "Aucune partie pour l'instant." : "Chargement de tes parties…"}</p>` : `<section class="pt-s"><div class="tabs" role="group" aria-label="Filtrer">${Object.keys(F).map(k => `<button data-f="${k}" aria-pressed="${k === listUI.f}">${F[k]}</button>`).join("")}</div>
     <div class="pt-l">${list.slice(0, listUI.n).map(partyRow).join("") || `<p class="muted">Aucune partie ici.</p>`}</div>${more > 0 ? `<button class="btn" id="pt-more">Voir ${Math.min(15, more)} parties de plus</button>` : ""}</section>`}
-  ${paste}${all.length ? prog : ""}<p class="foot">Calculs faits sur ton appareil avec Stockfish. La précision est une estimation, elle peut différer de celle de chess.com.</p>`;
+  ${all.length ? sinceBox() + prog : ""}${paste}<p class="foot">Calculs faits sur ton appareil avec Stockfish. La précision est une estimation, elle peut différer de celle de chess.com.</p>`;
   document.getElementById("back").onclick = goHome;
   const again = () => { const y = scrollY; render(); window.scrollTo(0, y); };
   app.querySelectorAll("[data-game]").forEach(b => b.onclick = () => { listUI.y = scrollY; openBilan(b.dataset.game); });
